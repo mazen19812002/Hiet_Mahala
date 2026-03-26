@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive English Flashcards - Memorize & Quiz</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #f72585;
+            --accent: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #17a2b8;
+            --warning: #ff9f1c;
+            --purple: #7b2cbf;
+            --bg-color: #e0f7fa; /* Light Blue Background */
+            --blue-btn: #007bff; /* Blue Button */
+            --red-btn: #f44336;   /* Red Button */
+            --header-bg: #023e8a;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: var(--bg-color);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: var(--header-bg);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        .file-selector-section, .level-selector-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        #fileSelect {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            margin-bottom: 15px;
+        }
+        .mode-selector {
+            background: white;
+            padding: 10px;
+            border-radius: 50px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+        }
+        .mode-btn, .level-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border-radius: 50px;
+            border: none;
+            background-color: transparent;
+            color: var(--header-bg);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 120px; /* Ensure buttons don't get too small */
+        }
+        .mode-btn.active {
+            background-color: var(--header-bg);
+            color: white;
+            box-shadow: 0 4px 10px rgba(2, 62, 138, 0.3);
+        }
+        .flashcard-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        #searchInput {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            margin-bottom: 15px;
+        }
+        .btn {
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            font-size: 1rem;
+        }
+        .btn.blue { background: var(--blue-btn); }
+        .btn.red { background: var(--red-btn); }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .card-container {
+            perspective: 1000px;
+            height: 400px;
+            margin-bottom: 30px;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        .card-front {
+            background: linear-gradient(135deg, #81d4fa, #4fc3f7);
+            color: white;
+        }
+        .card-back {
+            background: linear-gradient(135deg, #f1f8e9, #dcedc8);
+            color: var(--dark);
+            transform: rotateY(180deg);
+            overflow-y: auto;
+        }
+        .quiz-view {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+        }
+        .quiz-length-selector {
+            margin: 20px 0;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        #quizLengthInput {
+            width: 100px;
+            padding: 10px;
+            font-size: 1.2rem;
+            text-align: center;
+            border-radius: 8px;
+            border: 2px solid var(--accent);
+            margin-left: 10px;
+        }
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .quiz-score, .quiz-progress { font-size: 1.1rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .quiz-question { font-size: 1.3rem; margin-bottom: 20px; font-weight: 500; }
+        #quizQuestionLevel1 { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        #quizQuestionIcon { font-size: 4rem; }
+        #quizQuestionWord { font-size: 2.5rem; font-weight: bold; }
+        .quiz-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .option-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: var(--primary);
+            color: white;
+        }
+        .option-btn.correct { background-color: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+        .option-btn.incorrect { background-color: var(--red-btn) !important; color: white !important; border-color: var(--red-btn) !important; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+        .word-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+        .word {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .description { font-size: 1.1rem; margin-bottom: 20px; }
+        .arabic-meaning { font-size: 1.8rem; font-weight: bold; color: var(--primary); direction: rtl; font-family: 'Tahoma', sans-serif; }
+        .card-icon { font-size: 4rem; margin-bottom: 20px; }
+        .pronounce-btn {
+            background: none; border: none; font-size: 2.5rem; color: white; cursor: pointer;
+            transition: transform 0.2s; padding: 0; line-height: 1;
+        }
+        .pronounce-btn:hover { transform: scale(1.1); }
+        .navigation { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .progress { font-weight: bold; }
+        .word-list { margin-top: 20px; max-height: 150px; overflow-y: auto; border: 1px solid #eee; border-radius: 10px; padding: 10px; }
+        .word-item { padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; transition: all 0.2s ease; border-radius: 5px; }
+        .word-item:last-child { border-bottom: none; }
+        .word-item:hover { background-color: rgba(76, 201, 240, 0.1); }
+        .word-item.active { background-color: var(--primary); color: white; font-weight: bold; }
+        .spinner { border: 5px solid #f3f3f3; border-top: 5px solid var(--primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 10px; background: var(--success); color: white; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); transform: translateX(120%); transition: transform 0.4s ease-in-out; z-index: 1000; display: flex; align-items: flex-start; gap: 10px; max-width: 350px; text-align: left; }
+        .notification.error { background: var(--red-btn); }
+        .notification.show { transform: translateX(0); }
+        .hidden { display: none !important; }
+        @media (max-width: 900px) { .main-content { grid-template-columns: 1fr; } }
+        .lang-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            background-color: #f0f0f0;
+            padding: 5px;
+            border-radius: 25px;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .lang-btn {
+            flex: 1;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            background-color: transparent;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .lang-btn.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .controls-section {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checkbox-group {
+            display: flex;
+            gap: 15px;
+        }
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        #speedControl {
+            width: 150px;
+        }
+        #speedValue {
+            font-weight: bold;
+            color: var(--primary);
+            min-width: 40px;
+        }
+
+        /* --- Game Styles --- */
+        .game-menu {
+            text-align: center;
+        }
+        .game-menu h2 {
+            margin-bottom: 20px;
+        }
+        .game-menu .btn {
+            width: 80%;
+            max-width: 300px;
+            margin: 10px auto;
+            font-size: 1.2rem;
+        }
+        #matchingGameContainer, #hangmanGameContainer, #wordScrambleGameContainer, #spellingBeeGameContainer {
+            min-height: 400px;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        #matchBoard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .matching-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .match-item {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.1rem;
+            background-color: #fafafa;
+        }
+        .match-item:hover {
+            border-color: var(--primary);
+            background-color: #f0f8ff;
+        }
+        .match-item.selected {
+            border-color: var(--primary);
+            background-color: var(--accent);
+            color: white;
+        }
+        .match-item.correct {
+            border-color: var(--success);
+            background-color: var(--success);
+            color: white;
+            transform: scale(1.05);
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .match-item.incorrect {
+            border-color: var(--red-btn);
+            background-color: var(--red-btn);
+            color: white;
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Hangman Styles */
+        #hangmanDrawing {
+            width: 150px;
+            height: 180px;
+            margin: 0 auto 15px;
+        }
+        #hangmanDrawing .hg-part {
+            stroke: var(--dark);
+            stroke-width: 4;
+            fill: none;
+            stroke-linecap: round;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        #hangmanDrawing .hg-part.draw {
+            opacity: 1;
+        }
+        #hangmanWord {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .letter-box {
+            width: 40px;
+            height: 40px;
+            border-bottom: 3px solid var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        #hangmanKeyboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+            gap: 8px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .key {
+            padding: 10px;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+        .key:disabled {
+            cursor: not-allowed;
+        }
+        .key.correct {
+            background-color: var(--success);
+            color: white;
+        }
+        .key.incorrect {
+            background-color: var(--red-btn);
+            color: white;
+            opacity: 0.6;
+        }
+
+        /* Word Scramble Styles */
+        #wordScrambleGameContainer { text-align: center; }
+        #scrambledWord {
+            font-size: 3rem;
+            font-weight: bold;
+            letter-spacing: 5px;
+            color: var(--primary);
+            margin: 20px 0;
+            padding: 20px;
+            background-color: #f0f8ff;
+            border-radius: 10px;
+        }
+        #scrambleGuessInput {
+            width: 80%;
+            max-width: 400px;
+            padding: 15px;
+            font-size: 1.5rem;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            margin: 15px auto;
+            text-align: center;
+        }
+        #scrambleControls .btn {
+            margin: 0 10px;
+        }
+        
+        /* Spelling Bee Styles */
+        #spellingBeeGameContainer { 
+            text-align: center; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        #hearWordAgainBtn {
+            font-size: 4rem;
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-bottom: 20px;
+        }
+        #hearWordAgainBtn:hover {
+            transform: scale(1.1);
+        }
+        #spellingBeeHint {
+            font-size: 1.5rem;
+            color: var(--dark);
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 10px;
+            direction: rtl;
+        }
+        #spellingGuessInput {
+            width: 90%;
+            max-width: 450px;
+            padding: 15px;
+            font-size: 1.8rem;
+            border-radius: 10px;
+            border: 2px solid var(--accent);
+            margin: 15px auto;
+            text-align: center;
+            text-transform: lowercase;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Interactive English Flashcards</h1>
+            <div class="subtitle">Developed by Dr. Mazen Badawy – Doctorate of English Teaching and Testing</div>
+        </header>
+
+        <section id="unitSelectorSection" class="hidden" style="background: white; padding: 25px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); text-align: center;">
+            <h2>Select a Unit</h2>
+            <select id="unitSelect" style="width: 100%; padding: 15px; font-size: 1.1rem; border-radius: 10px; border: 2px solid var(--accent); margin-top: 10px;"></select>
+        </section>
+
+        <div id="appContainer" class="hidden">
+            <div class="mode-selector">
+                <button class="mode-btn active" id="memorizeModeBtn">🧠 Memorize</button>
+                <button class="mode-btn" id="searchModeBtn">🔍 Search</button>
+                <button class="mode-btn" id="quizModeBtn">🏆 Quiz</button>
+                <button class="mode-btn" id="gamesModeBtn">🎮 Games</button>
+            </div>
+
+            <main class="main-content">
+                 <div class="flashcard-section">
+                     <!-- Search Section -->
+                     <div id="searchSection" class="hidden">
+                         <div class="lang-selector" style="margin-bottom: 15px; text-align: center;">
+                             <button class="lang-btn active" data-lang="en">Search English</button>
+                             <button class="lang-btn" data-lang="ar">Search Arabic</button>
+                         </div>
+                         <input type="text" id="searchInput" placeholder="Search words (use * for wildcard)...">
+                         <div id="searchResults" class="word-list" style="margin-top: 0; margin-bottom: 20px; max-height: 250px;"></div>
+                     </div>
+
+                     <!-- Quiz Level Selector -->
+                     <div id="levelSelectView" class="level-selector-section hidden">
+                         <h2>Select Quiz Level</h2>
+                         <div class="quiz-length-selector">
+                             <label for="quizLengthInput">Number of Questions:</label>
+                             <input type="number" id="quizLengthInput" value="20" min="4">
+                         </div>
+                         <button id="level1Btn" class="btn blue" style="width: 100%; margin: 10px 0;">Level 1: Word ➔ Meaning</button>
+                         <button id="level2Btn" class="btn blue" style="width: 100%; margin: 10px 0;">Level 2: Description ➔ Word</button>
+                     </div>
+
+                     <!-- Games Section -->
+                     <div id="gamesSection" class="hidden">
+                         <div id="gameMenuView" class="game-menu">
+                             <h2>Vocabulary Games</h2>
+                             <button id="startMatchingGameBtn" class="btn blue">Matching Game</button>
+                             <button id="startHangmanGameBtn" class="btn" style="background-color: var(--warning);">Hangman</button>
+                             <button id="startWordScrambleGameBtn" class="btn" style="background-color: var(--accent);">Word Scramble</button>
+                             <button id="startSpellingBeeGameBtn" class="btn" style="background-color: var(--purple);">Spelling Bee</button>
+                         </div>
+                         <div id="matchingGameContainer" class="hidden">
+                             <div id="matchingGameHeader" class="game-header">
+                                 <span id="matchScore">Score: 0</span>
+                                 <button id="restartMatchingGameBtn" class="btn red">🔄 New Game</button>
+                             </div>
+                             <div id="matchBoard">
+                                 <div class="matching-column" id="matchWordsColumn"></div>
+                                 <div class="matching-column" id="matchMeaningsColumn"></div>
+                             </div>
+                         </div>
+                         <div id="hangmanGameContainer" class="hidden">
+                           <div class="game-header">
+                                <span id="hangmanLives">Lives: 6</span>
+                                <button id="restartHangmanGameBtn" class="btn red">🔄 New Game</button>
+                            </div>
+                           <svg id="hangmanDrawing">
+                               <!-- Stand -->
+                               <line class="hg-part" x1="20" y1="170" x2="100" y2="170" /> 
+                               <line class="hg-part" x1="60" y1="170" x2="60" y2="20" />
+                               <line class="hg-part" x1="60" y1="20" x2="140" y2="20" />
+                               <line class="hg-part" x1="140" y1="20" x2="140" y2="50" />
+                               <!-- Body Parts -->
+                               <circle id="hg-head" class="hg-part" cx="140" cy="70" r="20" />
+                               <line id="hg-body" class="hg-part" x1="140" y1="90" x2="140" y2="130" />
+                               <line id="hg-arm1" class="hg-part" x1="140" y1="100" x2="110" y2="120" />
+                               <line id="hg-arm2" class="hg-part" x1="140" y1="100" x2="170" y2="120" />
+                               <line id="hg-leg1" class="hg-part" x1="140" y1="130" x2="110" y2="150" />
+                               <line id="hg-leg2" class="hg-part" x1="140" y1="130" x2="170" y2="150" />
+                           </svg>
+                           <div id="hangmanWord"></div>
+                           <div id="hangmanKeyboard"></div>
+                         </div>
+                         <div id="wordScrambleGameContainer" class="hidden">
+                             <div class="game-header">
+                                 <span id="scrambleScore">Score: 0</span>
+                                 <button id="restartWordScrambleGameBtn" class="btn red">🔄 New Game</button>
+                             </div>
+                             <div id="scrambledWord"></div>
+                             <input type="text" id="scrambleGuessInput" placeholder="Type your guess...">
+                             <div id="scrambleControls">
+                                 <button id="submitScrambleBtn" class="btn blue">Submit</button>
+                                 <button id="skipScrambleBtn" class="btn" style="background-color: var(--warning);">Skip</button>
+                             </div>
+                         </div>
+                         <div id="spellingBeeGameContainer" class="hidden">
+                            <div class="game-header">
+                                <span id="spellingBeeScore">Score: 0</span>
+                                <span id="spellingBeeLives">Lives: 5 ❤️</span>
+                                <button id="restartSpellingBeeGameBtn" class="btn red">🔄 New Game</button>
+                            </div>
+                            <button id="hearWordAgainBtn" title="Hear word again">🔊</button>
+                            <div id="spellingBeeHint">Hint will appear here</div>
+                            <input type="text" id="spellingGuessInput" placeholder="Type what you hear...">
+                            <div id="spellingBeeControls">
+                                <button id="submitSpellingBtn" class="btn blue">Submit</button>
+                                <button id="skipSpellingBtn" class="btn" style="background-color: var(--warning);">Skip</button>
+                            </div>
+                         </div>
+                     </div>
+
+                     <div id="controlsSection" class="controls-section hidden">
+                         <div class="control-group">
+                             <label for="speedControl"><strong>Voice Speed:</strong></label>
+                             <input type="range" id="speedControl" min="0.5" max="2" value="1" step="0.1">
+                             <span id="speedValue">1.0x</span>
+                         </div>
+                         <div class="control-group checkbox-group">
+                             <strong>Pronounce:</strong>
+                             <label><input type="checkbox" id="pronounceWordCheck" checked> Word</label>
+                             <label><input type="checkbox" id="pronounceArabicCheck"> Arabic</label>
+                             <label><input type="checkbox" id="pronounceDescriptionCheck"> Description</label>
+                         </div>
+                     </div>
+
+                     <div class="card-container" id="cardContainer">
+                         <!-- Memorize View -->
+                         <div class="card" id="memorizeView">
+                             <div class="card-face card-front">
+                                 <div class="card-icon" id="cardIcon">📚</div>
+                                 <div class="word-container">
+                                     <div class="word" id="wordFront"></div>
+                                     <button class="pronounce-btn" id="pronounceBtn" title="Pronounce word">🔊</button>
+                                 </div>
+                             </div>
+                             <div class="card-face card-back">
+                                 <div class="description" id="description"></div>
+                                 <div class="arabic-meaning" id="arabicMeaning"></div>
+                             </div>
+                         </div>
+
+                         <!-- Quiz View -->
+                         <div id="quizView" class="quiz-view hidden">
+                             <div class="quiz-header">
+                                 <div class="quiz-progress" id="quizProgress">Question: 0/0</div>
+                                 <div class="quiz-score" id="quizScore">🏆 Score: 0/0</div>
+                                 <button class="btn red" id="restartQuizBtn">🔄 Restart</button>
+                             </div>
+                             <div class="quiz-question" id="quizQuestion">
+                                 <span id="quizQuestionText"></span>
+                                 <div id="quizQuestionLevel1" class="hidden">
+                                     <div id="quizQuestionIcon"></div>
+                                     <div id="quizQuestionWord"></div>
+                                 </div>
+                             </div>
+                             <div class="quiz-options" id="quizOptions"></div>
+                         </div>
+                     </div>
+
+                     <div class="navigation" id="memorizeNav">
+                         <button class="btn red" id="prevBtn">⬅️ Previous</button>
+                         <div class="progress" id="progress">0 / 0</div>
+                         <button class="btn" id="shuffleBtn" style="background-color: var(--primary);">🔀 Shuffle</button>
+                         <button class="btn" id="autoplayBtn" style="background-color: var(--accent);">▶️ Autoplay</button>
+                         <button class="btn blue" id="nextBtn">Next ➡️</button>
+                     </div>
+
+                     <div class="word-list" id="wordList"></div>
+                 </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">Notification</div>
+
+    <script>
+        // --- DOM Elements ---
+        const unitSelectorSection = document.getElementById('unitSelectorSection');
+        const unitSelect = document.getElementById('unitSelect');
+        const appContainer = document.getElementById('appContainer');
+        const cardContainer = document.getElementById('cardContainer');
+        const memorizeView = document.getElementById('memorizeView');
+        const levelSelectView = document.getElementById('levelSelectView');
+        const level1Btn = document.getElementById('level1Btn');
+        const level2Btn = document.getElementById('level2Btn');
+        const quizView = document.getElementById('quizView');
+        const card = document.getElementById('memorizeView');
+        const wordFront = document.getElementById('wordFront');
+        const description = document.getElementById('description');
+        const arabicMeaning = document.getElementById('arabicMeaning');
+        const cardIcon = document.getElementById('cardIcon');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const shuffleBtn = document.getElementById('shuffleBtn');
+        const autoplayBtn = document.getElementById('autoplayBtn');
+        const progress = document.getElementById('progress');
+        const wordList = document.getElementById('wordList');
+        const notification = document.getElementById('notification');
+        const pronounceBtn = document.getElementById('pronounceBtn');
+        const memorizeModeBtn = document.getElementById('memorizeModeBtn');
+        const searchModeBtn = document.getElementById('searchModeBtn');
+        const quizModeBtn = document.getElementById('quizModeBtn');
+        const gamesModeBtn = document.getElementById('gamesModeBtn');
+        const memorizeNav = document.getElementById('memorizeNav');
+        const quizLengthInput = document.getElementById('quizLengthInput');
+        const quizProgress = document.getElementById('quizProgress');
+        const quizScore = document.getElementById('quizScore');
+        const restartQuizBtn = document.getElementById('restartQuizBtn');
+        const quizQuestion = document.getElementById('quizQuestion');
+        const quizQuestionText = document.getElementById('quizQuestionText');
+        const quizQuestionLevel1 = document.getElementById('quizQuestionLevel1');
+        const quizQuestionIcon = document.getElementById('quizQuestionIcon');
+        const quizQuestionWord = document.getElementById('quizQuestionWord');
+        const quizOptions = document.getElementById('quizOptions');
+        const searchSection = document.getElementById('searchSection');
+        const searchInput = document.getElementById('searchInput');
+        const searchResults = document.getElementById('searchResults');
+        const langBtns = document.querySelectorAll('.lang-btn');
+        const controlsSection = document.getElementById('controlsSection');
+        const speedControl = document.getElementById('speedControl');
+        const speedValue = document.getElementById('speedValue');
+        const pronounceWordCheck = document.getElementById('pronounceWordCheck');
+        const pronounceArabicCheck = document.getElementById('pronounceArabicCheck');
+        const pronounceDescriptionCheck = document.getElementById('pronounceDescriptionCheck');
+        // Game Elements
+        const gamesSection = document.getElementById('gamesSection');
+        const gameMenuView = document.getElementById('gameMenuView');
+        // Matching Game
+        const startMatchingGameBtn = document.getElementById('startMatchingGameBtn');
+        const matchingGameContainer = document.getElementById('matchingGameContainer');
+        const restartMatchingGameBtn = document.getElementById('restartMatchingGameBtn');
+        const matchScoreEl = document.getElementById('matchScore');
+        const matchWordsColumn = document.getElementById('matchWordsColumn');
+        const matchMeaningsColumn = document.getElementById('matchMeaningsColumn');
+        // Hangman Game
+        const startHangmanGameBtn = document.getElementById('startHangmanGameBtn');
+        const hangmanGameContainer = document.getElementById('hangmanGameContainer');
+        const restartHangmanGameBtn = document.getElementById('restartHangmanGameBtn');
+        const hangmanLivesEl = document.getElementById('hangmanLives');
+        const hangmanDrawing = document.getElementById('hangmanDrawing');
+        const hangmanWordEl = document.getElementById('hangmanWord');
+        const hangmanKeyboard = document.getElementById('hangmanKeyboard');
+        // Word Scramble Game
+        const startWordScrambleGameBtn = document.getElementById('startWordScrambleGameBtn');
+        const wordScrambleGameContainer = document.getElementById('wordScrambleGameContainer');
+        const restartWordScrambleGameBtn = document.getElementById('restartWordScrambleGameBtn');
+        const scrambleScoreEl = document.getElementById('scrambleScore');
+        const scrambledWordEl = document.getElementById('scrambledWord');
+        const scrambleGuessInput = document.getElementById('scrambleGuessInput');
+        const scrambleControls = document.getElementById('scrambleControls');
+        const submitScrambleBtn = document.getElementById('submitScrambleBtn');
+        const skipScrambleBtn = document.getElementById('skipScrambleBtn');
+        // Spelling Bee Elements
+        const startSpellingBeeGameBtn = document.getElementById('startSpellingBeeGameBtn');
+        const spellingBeeGameContainer = document.getElementById('spellingBeeGameContainer');
+        const restartSpellingBeeGameBtn = document.getElementById('restartSpellingBeeGameBtn');
+        const spellingBeeScoreEl = document.getElementById('spellingBeeScore');
+        const spellingBeeLivesEl = document.getElementById('spellingBeeLives');
+        const hearWordAgainBtn = document.getElementById('hearWordAgainBtn');
+        const spellingBeeHint = document.getElementById('spellingBeeHint');
+        const spellingGuessInput = document.getElementById('spellingGuessInput');
+        const submitSpellingBtn = document.getElementById('submitSpellingBtn');
+        const skipSpellingBtn = document.getElementById('skipSpellingBtn');
+
+
+        // --- App State ---
+        let allFlashcards = [];
+        let flashcards = [];
+        let currentCardIndex = 0;
+        let currentMode = 'memorize';
+        let searchLanguage = 'en'; // 'en' or 'ar'
+        let isAutoplaying = false;
+        let autoplayTimeout = null;
+        let speechRate = 1.0;
+        // Quiz State
+        let currentQuizLevel = 1;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let score = 0;
+        // Matching Game State
+        let selectedWordEl = null;
+        let selectedMeaningEl = null;
+        let matchScore = 0;
+        let pairsToMatch = 0;
+        // Hangman State
+        let hangmanWordToGuess = '';
+        let hangmanCardToGuess = null;
+        let hangmanGuessedLetters = [];
+        let hangmanWrongGuesses = 0;
+        const HANGMAN_MAX_WRONG = 6;
+        // Word Scramble State
+        let scrambleWordToGuess = null;
+        let scrambleScore = 0;
+        // Spelling Bee State
+        let spellingBeeCardToGuess = null;
+        let spellingBeeScore = 0;
+        let spellingBeeLives = 0;
+        const SPELLING_BEE_MAX_LIVES = 5;
+
+        const colorMap = {
+            'red': '#ff0000', 'green': '#008000', 'blue': '#0000ff', 'yellow': '#ffff00',
+            'orange': '#ffa500', 'purple': '#800080', 'pink': '#ffc0cb', 'black': '#000000',
+            'white': '#ffffff', 'gray': '#808080', 'grey': '#808080', 'brown': '#a52a2a',
+            'cyan': '#00ffff', 'magenta': '#ff00ff', 'lime': '#00ff00', 'maroon': '#800000',
+            'navy': '#000080', 'olive': '#808000', 'teal': '#008080', 'silver': '#c0c0c0', 'gold': '#ffd700'
+        };
+
+        const csvData = `Unit,Word,Icon,Description,Arabic Meaning
+ Engineering Ethics,ethics,⚖️,moral principles,أخلاقيات
+Engineering Ethics,safety,🛡️,protection from harm,سلامة
+Engineering Ethics,integrity,🔒,honesty / strong morals,نزاهة / أمانة
+Engineering Ethics,responsibility,🤝,duty / accountability,مسؤولية
+Engineering Ethics,public trust,🏛️,faith in institutions,ثقة الجمهور
+Engineering Ethics,environmental responsibility,🌱,caring for nature,المسؤولية البيئية
+Engineering Ethics,professional competence,📈,skills and knowledge,الكفاءة المهنية
+Engineering Ethics,social accountability,👥,duty to society,المساءلة الاجتماعية
+Engineering Ethics,moral compass,🧭,inner guide for right/wrong,بوصلة أخلاقية
+Engineering Ethics,catastrophic consequences,💥,disastrous results,عواقب كارثية
+Engineering Ethics,infrastructure,🏗️,basic physical systems,بنية تحتية
+Engineering Ethics,well-being,😊,health and happiness,رفاهية
+Engineering Ethics,durability,🛡️🏗️,ability to last long,متانة
+Engineering Ethics,honesty,🙋‍♂️✅,truthfulness,أمانة / صدق
+Engineering Ethics,financial gain,💰📈,profit,كسب مالي
+Engineering Ethics,environmental impact,🌍⚡,effect on nature,تأثير بيئي
+Engineering Ethics,sustainable materials,♻️🧱,eco-friendly resources,مواد مستدامة
+Engineering Ethics,waste reduction,🗑️📉,decreasing trash,تقليل النفايات
+Engineering Ethics,conflict of interest,⚖️🤝,competing loyalties,تضارب مصالح
+Engineering Ethics,marginalized communities,👥🏚️,vulnerable groups,مجتمعات مهمشة
+Engineering Ethics,societal implications,🏛️🔍,effects on society,تداعيات اجتماعية
+Engineering Ethics,equitable access,⚖️🚪,fair availability,وصول عادل
+Engineering Ethics,moral framework,⚖️📜,ethical guidelines,إطار أخلاقي
+Engineering Ethics,design structures,🏗️✍️,plan buildings,تصميم هياكل
+Engineering Ethics,withstand environmental factors,🌪️🛡️,resist nature,تحمل العوامل البيئية
+Engineering Ethics,long-term safety,🛡️📅,lasting protection,سلامة طويلة الأجل
+Engineering Ethics,accurate data,📊✅,precise information,بيانات دقيقة
+Engineering Ethics,avoid shortcuts,🚫✂️,skip quick fixes,تجنب الاختصارات
+Engineering Ethics,compromise safety,⚠️🤝,risk protection,التهاون في السلامة
+Engineering Ethics,negative environmental impact,🌍❌,harm to nature,تأثير بيئي سلبي
+Engineering Ethics,minimize harm,📉🛡️,reduce damage,تقليل الضرر
+Engineering Ethics,professional endeavors,💼🏗️,work activities,مساعي مهنية
+Engineering Ethics,historical failures,📜💔,past mistakes,إخفاقات تاريخية
+Engineering Ethics,ethical decision-making,⚖️🤔,moral choices,اتخاذ قرارات أخلاقية
+Engineering Ethics,responsible innovation,💡🤝,ethical progress,ابتكار مسؤول
+Engineering Ethics,technological advancement,📈💻,tech progress,تقدم تكنولوجي
+Engineering Ethics,pivotal role,🔑🎭,crucial function,دور محوري
+Engineering Ethics,trust erosion,🤝📉,loss of confidence,تآكل الثقة
+Engineering Ethics,public welfare,🏛️😊,society's well-being,رفاهية العامة
+Engineering Ethics,moral guidelines,⚖️📋,ethical rules,مبادئ توجيهية أخلاقية
+Engineering Ethics,engineering practice,🛠️🏗️,professional work,ممارسة هندسية
+Engineering Ethics,beneficial contributions,🤝✨,positive additions,مساهمات مفيدة
+Engineering Ethics,cornerstone,🧱🔑,foundational element,حجر الزاوية
+Engineering Ethics,current generations,👥📅,people alive now,الأجيال الحالية
+Engineering Ethics,future generations,👶🌍,people not yet born,الأجيال القادمة
+Engineering Ethics,design process,✍️🔄,planning stage,عملية التصميم
+Engineering Ethics,quality control,✅🔍,maintaining standards,مراقبة الجودة
+Engineering Ethics,risk management,⚠️📋,handling dangers,إدارة المخاطر
+Engineering Ethics,accountability,🤝⚖️,being answerable,مساءلة
+Engineering Ethics,transparency,🔍🪟,openness,شفافية
+Engineering Ethics,code of ethics,📜⚖️,professional rules,مدونة أخلاقيات
+Engineering Ethics,professional judgment,🧠⚖️,informed opinion,حكم مهني
+Engineering Ethics,stakeholder interests,🤝🏢,concerns of involved parties,مصالح أصحاب المصلحة
+Engineering Ethics,regulatory compliance,📏✅,following rules,الامتثال التنظيمي
+Engineering Ethics,life-critical systems,❤️🛠️,systems where failure causes death,أنظمة حرجة للحياة
+Engineering Ethics,failure analysis,💔🔍,studying breakdowns,تحليل الفشل
+Engineering Ethics,preventive measures,🛡️📋,actions to avoid harm,إجراءات وقائية
+Engineering Ethics,professional licensure,📜🪪,official certification,الترخيص المهني
+Engineering Ethics,whistleblowing,📢⚠️,reporting misconduct,الإبلاغ عن المخالفات
+Engineering Ethics,corporate responsibility,🏢🤝,company duty,مسؤولية الشركات
+Engineering Ethics,sustainable development,🌍📈,eco-friendly growth,تنمية مستدامة
+Engineering Ethics,resource allocation,📦📊,distributing resources,تخصيص الموارد
+Engineering Ethics,technical accuracy,🔧✅,precision,دقة فنية
+Engineering Ethics,peer review,👥🔍,colleague evaluation,مراجعة الأقران
+Engineering Ethics,professional development,📚📈,skill growth,تطوير مهني
+Engineering Ethics,ethical dilemma,⚖️❓,moral conflict,معضلة أخلاقية
+Engineering Ethics,public health,🏛️🩺,community wellness,الصحة العامة
+Engineering Ethics,system reliability,⚙️✅,dependability,موثوقية النظام
+Engineering Ethics,oversight,👁️📋,supervision,إشراف
+Engineering Ethics,engineering judgment,🧠🔧,professional opinion,حكم هندسي
+Engineering Ethics,liability,⚖️💰,legal responsibility,مسؤولية قانونية
+Engineering Ethics,professional conduct,💼✅,behavior at work,سلوك مهني
+Engineering Ethics,ethical framework,⚖️🏗️,moral structure,إطار أخلاقي
+Engineering Ethics,social justice,⚖️🌍,fairness in society,عدالة اجتماعية
+Nanotechnology,nanotechnology,🔬,science of very small things,تكنولوجيا النانو
+Nanotechnology,nanoscale,📏,extremely small scale,المقياس النانوي
+Nanotechnology,atoms,⚛️,basic units of matter,ذرات
+Nanotechnology,molecules,🧪,groups of atoms,جزيئات
+Nanotechnology,manipulation,🖐️,skillful handling,معالجة / تحكم
+Nanotechnology,novel properties,✨,new and unique characteristics,خصائص جديدة
+Nanotechnology,stronger,💪,more powerful,أقوى
+Nanotechnology,lighter,🪶,less weight,أخف وزنًا
+Nanotechnology,electronics,💻,devices using circuits,إلكترونيات
+Nanotechnology,targeted drug delivery,🎯,medicine sent to specific cells,توصيل الدواء المستهدف
+Nanotechnology,unintended consequences,⚠️,unexpected results,عواقب غير مقصودة
+Nanotechnology,nanometers (nm),📏,billionths of a meter,نانومتر
+Nanotechnology,manipulation of matter,🖐️🧪,controlling substances,التلاعب بالمادة
+Nanotechnology,traditional materials,🏺📦,conventional resources,مواد تقليدية
+Nanotechnology,improved conductivity,⚡📈,better energy flow,موصلية محسنة
+Nanotechnology,thermal conductivity,🔥⚡,heat transfer ability,موصلية حرارية
+Nanotechnology,energy sector,⚡🏭,power industry,قطاع الطاقة
+Nanotechnology,medical applications,🩺🔬,healthcare uses,تطبيقات طبية
+Nanotechnology,diagnostic tools,🔍🩺,testing equipment,أدوات تشخيصية
+Nanotechnology,cancer treatments,🩺🎗️,oncology therapies,علاجات السرطان
+Nanotechnology,health impacts,🩺⚠️,effects on wellness,آثار صحية
+Nanotechnology,environmental impacts,🌍⚠️,effects on nature,آثار بيئية
+Nanotechnology,research and development,🔬📈,R&D,بحث وتطوير
+Nanotechnology,innovative applications,💡✨,new uses,تطبيقات مبتكرة
+Nanotechnology,rapidly growing field,📈🌱,quickly expanding area,مجال سريع النمو
+Nanotechnology,enormous potential,💪✨,huge possibility,إمكانات هائلة
+Nanotechnology,transform aspects,🔄✨,change areas,تحويل الجوانب
+Nanotechnology,extremely small,🔬📏,very tiny,صغير للغاية
+Nanotechnology,comparison,🔍⚖️,contrast,مقارنة
+Nanotechnology,sheet of paper,📄,paper layer,ورقة
+Nanotechnology,create materials,🏗️🧪,make substances,إنشاء مواد
+Nanotechnology,devices,📱💻,gadgets,أجهزة
+Nanotechnology,systems,⚙️🔄,organized units,أنظمة
+Nanotechnology,traditional technologies,🏺💻,old methods,تقنيات تقليدية
+Nanotechnology,electrical conductivity,⚡🔌,power flow,موصلية كهربائية
+Nanotechnology,revolutionize industries,🔄🏭,change sectors,إحداث ثورة في الصناعات
+Nanotechnology,computer chips,💻🔲,microprocessors,رقاقات الكمبيوتر
+Nanotechnology,sensors,📡👁️,detectors,حساسات
+Nanotechnology,energy-efficient devices,⚡💡,low-power gadgets,أجهزة موفرة للطاقة
+Nanotechnology,faster devices,⚡📱,quick gadgets,أجهزة أسرع
+Nanotechnology,smaller devices,🔽📱,compact gadgets,أجهزة أصغر
+Nanotechnology,property changes,🔄🔧,characteristic shifts,تغيرات في الخصائص
+Nanotechnology,careful study,🔍📚,thorough research,دراسة متأنية
+Nanotechnology,potential risks,⚠️📊,possible dangers,مخاطر محتملة
+Nanotechnology,potential benefits,✨📈,possible advantages,فوائد محتملة
+Nanotechnology,testing,🔬✅,experimentation,اختبارات
+Nanotechnology,field of study,📚🔬,academic area,مجال دراسة
+Nanotechnology,application,📱💡,practical use,تطبيق
+Nanotechnology,atomic scale,⚛️📏,atomic level,مقياس ذري
+Nanotechnology,molecular scale,🧪📏,molecular level,مقياس جزيئي
+Nanotechnology,control,🎮🔧,command,تحكم
+Nanotechnology,function,⚙️✨,purpose,وظيفة
+Nanotechnology,electrical properties,⚡🔌,electric characteristics,خصائص كهربائية
+Nanotechnology,thermal properties,🔥🌡️,heat characteristics,خصائص حرارية
+Nanotechnology,mechanical properties,🔧💪,strength characteristics,خصائص ميكانيكية
+Nanotechnology,optical properties,👁️✨,light characteristics,خصائص بصرية
+Nanotechnology,magnetic properties,🧲⚡,magnet characteristics,خصائص مغناطيسية
+Nanotechnology,chemical properties,🧪⚗️,reaction characteristics,خصائص كيميائية
+Nanotechnology,biological properties,🧬🩺,life characteristics,خصائص بيولوجية
+Nanotechnology,surface area,📐🔬,external area,مساحة السطح
+Nanotechnology,quantum effects,⚛️✨,subatomic phenomena,تأثيرات كمومية
+Nanotechnology,self-assembly,🔄🧩,automatic organization,تجميع ذاتي
+Nanotechnology,nanoparticles,🔬🧪,tiny particles,جسيمات نانوية
+Nanotechnology,nanomaterials,🔬🧱,nanoscale materials,مواد نانوية
+Nanotechnology,nanocomposites,🔬🧩,mixed nanoscale materials,مركبات نانوية
+Nanotechnology,nanofabrication,🔬🏗️,building at nanoscale,تصنيع نانوي
+Nanotechnology,nanomedicine,🔬🩺,medical nanotechnology,طب نانوي
+Nanotechnology,nanobots,🤖🔬,nanoscale robots,روبوتات نانوية
+Nanotechnology,nanopatterning,🔬✍️,arranging nanoparticles,نمذجة نانوية
+Nanotechnology,nanophotonics,🔬💡,light at nanoscale,ضوئيات نانوية
+Nanotechnology,nanoelectronics,🔬💻,electronics at nanoscale,إلكترونيات نانوية
+Nanotechnology,nanotoxicology,🔬⚠️,toxicity of nanomaterials,علم السموم النانوية
+Nanotechnology,nanostructures,🔬🏗️,nanoscale structures,هياكل نانوية
+Nanotechnology,nanowires,🔬⚡,nanoscale wires,أسلاك نانوية
+Nanotechnology,nanotubes,🔬🧪,cylindrical nanostructures,أنابيب نانوية
+Nanotechnology,graphene,🖤🔬,carbon nanomaterial,جرافين
+Nanotechnology,fullerenes,⚽🔬,spherical carbon molecules,فوليرينات
+Nanotechnology,quantum dots,⚛️🔘,nanoscale semiconductors,نقاط كمومية
+Nanotechnology,thin films,📏🎞️,very thin layers,أغشية رقيقة
+Nanotechnology,coating technology,🎨🔬,surface covering,تقنية الطلاء
+Artificial Intelligence,artificial intelligence (AI),🤖,machines mimicking human thought,ذكاء اصطناعي
+Artificial Intelligence,machine learning,📚,systems that learn from data,تعلم الآلة
+Artificial Intelligence,decision-making,🤔,choosing between options,اتخاذ القرارات
+Artificial Intelligence,efficiently,⚡,working well without waste,بكفاءة
+Artificial Intelligence,automation,⚙️,using machines for tasks,أتمتة
+Artificial Intelligence,unemployment,🚫💼,lack of jobs,بطالة
+Artificial Intelligence,cyberattacks,💻🔓,digital attacks,هجمات إلكترونية
+Artificial Intelligence,misinformation,❌📰,false information,معلومات مضللة
+Artificial Intelligence,ethical implications,🤔⚖️,moral effects,تداعيات أخلاقية
+Artificial Intelligence,biases,⚖️🚫,unfair prejudices,تحيزات
+Artificial Intelligence,patient outcomes,🏥📈,results of medical care,نتائج المرضى
+Artificial Intelligence,social unrest,👥🔥,civil disorder,اضطرابات اجتماعية
+Artificial Intelligence,problem-solving,🧩🤔,finding solutions,حل المشكلات
+Artificial Intelligence,human intelligence,🧠🤖,human cognition,ذكاء بشري
+Artificial Intelligence,healthcare,🏥🩺,medical field,رعاية صحية
+Artificial Intelligence,transportation,🚗🚂,moving people/goods,نقل
+Artificial Intelligence,significant impact,💥🎯,major effect,تأثير كبير
+Artificial Intelligence,daily lives,📅🏠,everyday existence,الحياة اليومية
+Artificial Intelligence,analyze data,📊🔍,examine information,تحليل البيانات
+Artificial Intelligence,save time,⏱️✅,reduce time spent,توفير الوقت
+Artificial Intelligence,reduce errors,📉❌,fewer mistakes,تقليل الأخطاء
+Artificial Intelligence,hazardous environments,⚠️🏭,dangerous places,بيئات خطرة
+Artificial Intelligence,monotonous tasks,🔄😴,boring repetitive work,مهام رتيبة
+Artificial Intelligence,manufacturing processes,🏭⚙️,production methods,عمليات التصنيع
+Artificial Intelligence,higher-quality products,✨📦,superior goods,منتجات عالية الجودة
+Artificial Intelligence,treatment recommendations,🩺📋,suggested care,توصيات علاجية
+Artificial Intelligence,improve outcomes,📈✅,better results,تحسين النتائج
+Artificial Intelligence,potential disadvantages,⚠️📉,possible drawbacks,عيوب محتملة
+Artificial Intelligence,replace human jobs,🤖🚫💼,machines take work,استبدال الوظائف البشرية
+Artificial Intelligence,malicious purposes,😈🎯,harmful intent,أغراض خبيثة
+Artificial Intelligence,spread misinformation,📰❌,share false info,نشر المعلومات المضللة
+Artificial Intelligence,perpetuate biases,🔄⚖️,continue prejudices,إدامة التحيزات
+Artificial Intelligence,human values,🧠💖,moral principles,قيم إنسانية
+Artificial Intelligence,significant benefits,✨📈,major advantages,فوائد كبيرة
+Artificial Intelligence,strike a balance,⚖️🎯,find middle ground,تحقيق التوازن
+Artificial Intelligence,positive impact,➕🌍,good effect,تأثير إيجابي
+Artificial Intelligence,computer systems,💻🖧,digital machines,أنظمة حاسوبية
+Artificial Intelligence,perform tasks,✅📋,do jobs,تنفيذ المهام
+Artificial Intelligence,large amounts of data,📊📦,big data,كميات كبيرة من البيانات
+Artificial Intelligence,quickly,⚡🏃‍♂️,fast,بسرعة
+Artificial Intelligence,risk of errors,⚠️❌,chance of mistakes,خطر الأخطاء
+Artificial Intelligence,undesirable tasks,😟📋,unpleasant jobs,مهام غير مرغوب فيها
+Artificial Intelligence,optimize processes,⚙️📈,improve workflows,تحسين العمليات
+Artificial Intelligence,medical data,🏥📊,health information,بيانات طبية
+Artificial Intelligence,potential for AI,🤖✨,AI capability,إمكانات الذكاء الاصطناعي
+Artificial Intelligence,careful consideration,🤔🔍,thoughtful evaluation,اعتبار دقيق
+Artificial Intelligence,technological progress,📈💻,tech advancement,تقدم تكنولوجي
+Artificial Intelligence,societal impact,🌍🏛️,effect on society,تأثير مجتمعي
+Artificial Intelligence,neural networks,🧠🕸️,AI learning systems,شبكات عصبية
+Artificial Intelligence,deep learning,🧠📚,advanced machine learning,تعلم عميق
+Artificial Intelligence,natural language processing,🗣️💻,understanding human language,معالجة اللغة الطبيعية
+Artificial Intelligence,computer vision,👁️💻,visual data analysis,رؤية حاسوبية
+Artificial Intelligence,robotics,🤖🔧,robot technology,روبوتات
+Artificial Intelligence,autonomous systems,🚗🤖,self-operating systems,أنظمة ذاتية التحكم
+Artificial Intelligence,algorithm,📊🔢,step-by-step procedure,خوارزمية
+Artificial Intelligence,training data,📚📊,data for learning,بيانات تدريبية
+Artificial Intelligence,predictive analytics,🔮📊,forecasting,تحليلات تنبؤية
+Artificial Intelligence,speech recognition,🗣️🔍,voice understanding,التعرف على الكلام
+Artificial Intelligence,image recognition,🖼️🔍,picture identification,التعرف على الصور
+Artificial Intelligence,recommendation systems,👍💻,suggestion engines,أنظمة التوصية
+Artificial Intelligence,virtual assistants,🗣️🤖,AI helpers,مساعدون افتراضيون
+Artificial Intelligence,chatbots,💬🤖,conversational AI,روبوتات المحادثة
+Artificial Intelligence,generative AI,✨🤖,content-creating AI,ذكاء اصطناعي توليدي
+Artificial Intelligence,large language models,📚🤖,advanced text AI,نماذج لغوية كبيرة
+Artificial Intelligence,supervised learning,👨‍🏫📊,guided learning,تعلم خاضع للإشراف
+Artificial Intelligence,unsupervised learning,🔍📊,self-guided learning,تعلم غير خاضع للإشراف
+Artificial Intelligence,reinforcement learning,🎮🤖,trial-and-error learning,تعلم معزز
+Artificial Intelligence,data mining,📊⛏️,extracting patterns,تنقيب عن البيانات
+Artificial Intelligence,pattern recognition,🔍🔄,identifying regularities,التعرف على الأنماط
+Artificial Intelligence,anomaly detection,⚠️🔍,finding outliers,كشف الشذوذ
+Artificial Intelligence,classification,📂🔢,categorizing,تصنيف
+Artificial Intelligence,regression,📊📈,predicting values,انحدار
+Artificial Intelligence,clustering,🔍📦,grouping data,تجميع
+Artificial Intelligence,feature extraction,🔧📊,identifying key attributes,استخراج الميزات
+Artificial Intelligence,model training,🏋️🤖,teaching AI,تدريب النموذج
+Artificial Intelligence,model deployment,🚀🤖,putting AI to use,نشر النموذج
+Artificial Intelligence,inference,🧠🤔,drawing conclusions,استدلال
+Artificial Intelligence,explainable AI,🔍🤖,understandable AI,ذكاء اصطناعي قابل للتفسير
+Artificial Intelligence,AI ethics,⚖️🤖,moral AI,أخلاقيات الذكاء الاصطناعي
+Artificial Intelligence,AI governance,📋🤖,AI oversight,حوكمة الذكاء الاصطناعي
+Artificial Intelligence,AI safety,🛡️🤖,secure AI,سلامة الذكاء الاصطناعي
+Artificial Intelligence,algorithmic bias,⚙️⚖️,systematic prejudice,تحيز خوارزمي
+Artificial Intelligence,fairness,⚖️🤝,equity,عدالة
+Artificial Intelligence,accountability,🤝⚖️,responsibility,مساءلة
+Artificial Intelligence,transparency,🔍🪟,openness,شفافية
+Artificial Intelligence,human-AI collaboration,👥🤖,people and AI working,تعاون الإنسان والذكاء الاصطناعي
+Artificial Intelligence,augmented intelligence,🧠🤖,AI assisting humans,ذكاء معزز
+Artificial Intelligence,AI-driven innovation,💡🤖,AI-led progress,ابتكار مدفوع بالذكاء الاصطناعي
+Climate Change,climate change,🌡️🌍,long-term weather shifts,تغير المناخ
+Climate Change,greenhouse gases,🏭💨,gases trapping heat,غازات الاحتباس الحراري
+Climate Change,fossil fuels,🛢️,coal oil gas,وقود أحفوري
+Climate Change,deforestation,🌲➖,clearing forests,إزالة الغابات
+Climate Change,rising sea levels,🌊📈,ocean water increase,ارتفاع منسوب البحار
+Climate Change,natural disasters,🌪️🔥,extreme weather events,كوارث طبيعية
+Climate Change,renewable energy,☀️💨,energy from natural sources,طاقة متجددة
+Climate Change,energy efficiency,💡🔌,using less energy,كفاءة الطاقة
+Climate Change,carbon footprint,👣🏭,impact on environment,بصمة كربونية
+Climate Change,urgent task,⏰❗,immediate action needed,مهمة عاجلة
+Climate Change,sustainable future,🌿🔮,long-term healthy planet,مستقبل مستدام
+Climate Change,long-term warming,🌡️📈,extended temperature rise,احترار طويل الأجل
+Climate Change,carbon dioxide,CO2,greenhouse gas,ثاني أكسيد الكربون
+Climate Change,trap heat,🌡️🪤,hold warmth,احتجاز الحرارة
+Climate Change,human activity,👥🏭,human actions,نشاط بشري
+Climate Change,burning fossil fuels,🔥🛢️,combusting oil/gas/coal,حرق الوقود الأحفوري
+Climate Change,wide-ranging effects,🌍🔄,broad impacts,آثار واسعة النطاق
+Climate Change,severe natural disasters,🌪️💥,intense calamities,كوارث طبيعية شديدة
+Climate Change,weather patterns,🌦️🔄,climate cycles,أنماط الطقس
+Climate Change,negative consequences,❌📉,bad outcomes,عواقب سلبية
+Climate Change,flooding,🌊🏠,water overflow,فيضانات
+Climate Change,drought,🏜️💧,water shortage,جفاف
+Climate Change,food shortages,🍽️📉,lack of food,نقص الغذاء
+Climate Change,water shortages,💧📉,lack of water,نقص المياه
+Climate Change,reduce emissions,📉💨,lower pollutants,خفض الانبعاثات
+Climate Change,transition to renewables,🔄☀️,shift to clean energy,التحول إلى المتجددة
+Climate Change,improve energy efficiency,📈💡,use less power,تحسين كفاءة الطاقة
+Climate Change,protect forests,🌲🛡️,conserve woods,حماية الغابات
+Climate Change,preserve forests,🌲✅,keep forests safe,الحفاظ على الغابات
+Climate Change,individual steps,👤🚶,personal actions,خطوات فردية
+Climate Change,reduce carbon footprint,📉👣,lower environmental impact,تقليل البصمة الكربونية
+Climate Change,public transportation,🚌🚇,shared transit,وسائل النقل العامة
+Climate Change,fuel-efficient vehicles,🚗💡,low-fuel cars,سيارات موفرة للوقود
+Climate Change,necessary task,✅📋,required action,مهمة ضرورية
+Climate Change,severe impacts,💥📉,serious effects,آثار شديدة
+Climate Change,adapt to climate,🔄🌍,adjust to changes,التكيف مع المناخ
+Climate Change,protect the planet,🌍🛡️,safeguard Earth,حماية الكوكب
+Climate Change,better future,✨🌍,improved tomorrow,مستقبل أفضل
+Climate Change,pressing issues,⚠️📋,urgent problems,قضايا ملحة
+Climate Change,alarming rate,😟📈,worrying speed,معدل مقلق
+Climate Change,inhabitants,👥🏠,residents,سكان
+Climate Change,address climate change,🛠️🌍,tackle problem,معالجة تغير المناخ
+Climate Change,emit into atmosphere,💨🌤️,release into air,انبعاث في الغلاف الجوي
+Climate Change,variety of measures,🔄📋,different actions,مجموعة متنوعة من التدابير
+Climate Change,protect and preserve,🛡️✅,keep safe,حماية والحفاظ
+Climate Change,carbon neutrality,⚖️0️⃣,net-zero emissions,حياد كربوني
+Climate Change,net zero,0️⃣⚖️,balance emissions,صافي صفر
+Climate Change,global warming,🌡️🌍,earth temperature rise,احتباس حراري
+Climate Change,atmosphere,🌤️🌍,air layer,غلاف جوي
+Climate Change,emissions,💨🏭,released substances,انبعاثات
+Climate Change,carbon capture,🪤CO2,trapping carbon,احتجاز الكربون
+Climate Change,reforestation,🌲🌱,planting trees,إعادة التشجير
+Climate Change,afforestation,🌱🌲,creating forests,التشجير
+Climate Change,climate adaptation,🔄🌍,adjusting to change,التكيف المناخي
+Climate Change,climate mitigation,📉🌍,reducing causes,التخفيف من تغير المناخ
+Climate Change,extreme weather,🌪️🔥,severe conditions,طقس قاسي
+Climate Change,heatwaves,🌡️🔥,extreme heat,موجات حر
+Climate Change,wildfires,🔥🌲,forest fires,حرائق الغابات
+Climate Change,melting ice caps,🧊📉,polar ice loss,ذوبان الجليد
+Climate Change,ocean acidification,🌊🧪,acidic seas,تحمض المحيطات
+Climate Change,biodiversity loss,🦋📉,species extinction,فقدان التنوع البيولوجي
+Climate Change,ecosystem collapse,🌍💔,environment breakdown,انهيار النظام البيئي
+Climate Change,climate justice,⚖️🌍,fair climate action,عدالة مناخية
+Climate Change,green transition,🔄🌿,shift to sustainability,التحول الأخضر
+Climate Change,circular economy,🔄♻️,reuse-focused economy,اقتصاد دائري
+Climate Change,low-carbon economy,📉CO2,reduced emissions economy,اقتصاد منخفض الكربون
+Climate Change,climate resilience,🛡️🌍,ability to recover,مرونة مناخية
+Climate Change,sustainable development goals,🌍🎯,UN global goals,أهداف التنمية المستدامة
+Climate Change,Paris Agreement,📜🌍,climate treaty,اتفاق باريس
+Climate Change,climate policy,📋🌍,environmental rules,سياسة مناخية
+Climate Change,environmental awareness,🌍🧠,eco-consciousness,وعي بيئي
+Climate Change,greenhouse effect,🏭🌡️,heat trapping,تأثير الاحتباس الحراري
+Climate Change,feedback loops,🔄🔄,self-reinforcing cycles,حلقات التغذية الراجعة
+Climate Change,tipping point,⚖️💥,irreversible threshold,نقطة التحول
+Climate Change,carbon budget,📊CO2,emissions limit,ميزانية الكربون
+Climate Change,decarbonization,📉🏭,removing carbon,إزالة الكربون
+Climate Change,climate action,🌍✊,fighting climate change,عمل مناخي
+Climate Change,green infrastructure,🌿🏗️,eco-friendly systems,بنية تحتية خضراء
+Climate Change,sustainable agriculture,🌾🌿,eco-farming,زراعة مستدامة
+Climate Change,clean technology,✨🔧,eco-tech,تكنولوجيا نظيفة
+Climate Change,zero waste,0️⃣🗑️,no trash,صفر نفايات
+Climate Change,environmental stewardship,🌍🤲,caring for nature,الإشراف البيئي
+Internet of Things (IoT),Internet of Things (IoT),🌐📡,network of connected devices,إنترنت الأشياء
+Internet of Things (IoT),smart devices,📱💡,internet-connected gadgets,أجهزة ذكية
+Internet of Things (IoT),data analysis,📊🔍,examining information,تحليل البيانات
+Internet of Things (IoT),automation,🤖⚙️,automatic operation,أتمتة
+Internet of Things (IoT),smart thermostat,🌡️🏠,self-regulating temperature,منظم حرارة ذكي
+Internet of Things (IoT),seamless network,🔗🌐,smoothly integrated system,شبكة متكاملة بسلاسة
+Internet of Things (IoT),cybercrime,💻🔓,illegal online activity,جرائم إلكترونية
+Internet of Things (IoT),privacy concerns,👁️🔒,worries about data safety,مخاوف الخصوصية
+Internet of Things (IoT),predictive maintenance,🔧🔮,preventing breakdowns,صيانة تنبؤية
+Internet of Things (IoT),hacking,💻🚫,unauthorized computer access,قرصنة
+Internet of Things (IoT),real-time data,⏱️📈,instant information,بيانات فورية
+Internet of Things (IoT),connected devices,🔗📱,linked gadgets,أجهزة متصلة
+Internet of Things (IoT),communicate,💬📡,exchange information,تواصل
+Internet of Things (IoT),home appliances,🏠🔌,household machines,أجهزة منزلية
+Internet of Things (IoT),industrial machines,🏭⚙️,factory equipment,آلات صناعية
+Internet of Things (IoT),medical devices,🩺📱,healthcare gadgets,أجهزة طبية
+Internet of Things (IoT),share data,📊🔄,exchange information,مشاركة البيانات
+Internet of Things (IoT),automate tasks,⚙️✅,make tasks automatic,أتمتة المهام
+Internet of Things (IoT),easier lives,😊🏠,simpler existence,حياة أسهل
+Internet of Things (IoT),more efficient,⚡📈,more productive,أكثر كفاءة
+Internet of Things (IoT),collection of data,📦📊,gathering information,جمع البيانات
+Internet of Things (IoT),gain insights,💡🔍,understand deeply,الحصول على رؤى
+Internet of Things (IoT),energy usage,⚡📊,power consumption,استخدام الطاقة
+Internet of Things (IoT),traffic flow,🚗🔄,vehicle movement,تدفق حركة المرور
+Internet of Things (IoT),interacting with products,🛍️🔄,using items,التفاعل مع المنتجات
+Internet of Things (IoT),informed decisions,🤔✅,educated choices,قرارات مستنيرة
+Internet of Things (IoT),optimize processes,⚙️📈,improve workflows,تحسين العمليات
+Internet of Things (IoT),overall performance,📊🏆,total effectiveness,الأداء العام
+Internet of Things (IoT),everyday tasks,📅✅,daily activities,المهام اليومية
+Internet of Things (IoT),learn your schedule,📅🧠,understand routine,تعلم جدولك
+Internet of Things (IoT),adjust temperature,🌡️🔄,change heat level,ضبط درجة الحرارة
+Internet of Things (IoT),smart fridge,🧊📱,connected refrigerator,ثلاجة ذكية
+Internet of Things (IoT),alert you,⚠️🔔,notify,تنبيهك
+Internet of Things (IoT),running low,📉📦,nearly empty,ينفد
+Internet of Things (IoT),save time,⏱️✅,reduce time spent,توفير الوقت
+Internet of Things (IoT),save energy,⚡✅,reduce power use,توفير الطاقة
+Internet of Things (IoT),more convenient,😊✅,easier,أكثر راحة
+Internet of Things (IoT),security of devices,🔒📱,device protection,أمن الأجهزة
+Internet of Things (IoT),potential for hacking,⚠️💻,risk of intrusion,احتمال الاختراق
+Internet of Things (IoT),misuse of data,❌📊,improper use,إساءة استخدام البيانات
+Internet of Things (IoT),revolutionize way we live,🔄🏠,change lifestyle,إحداث ثورة في طريقة العيش
+Internet of Things (IoT),revolutionize way we work,🔄💼,change work,إحداث ثورة في طريقة العمل
+Internet of Things (IoT),potential risks,⚠️📊,possible dangers,مخاطر محتملة
+Internet of Things (IoT),protect users,🛡️👥,keep safe,حماية
+Internet of Things (IoT),edge computing,💻🌐,processing near data source,الحوسبة الطرفية
+Internet of Things (IoT),sensor networks,📡🕸️,connected detectors,شبكات الاستشعار
+Internet of Things (IoT),actuators,⚙️🔄,devices that move/control,مشغلات
+Internet of Things (IoT),machine-to-machine communication,🤖💬,device-to-device talk,اتصال من آلة إلى آلة
+Internet of Things (IoT),smart home,🏠💡,automated residence,منزل ذكي
+Internet of Things (IoT),smart city,🏙️💡,tech-integrated urban area,مدينة ذكية
+Internet of Things (IoT),wearable devices,⌚📱,body-worn tech,أجهزة يمكن ارتداؤها
+Internet of Things (IoT),fitness trackers,🏃⌚,activity monitors,متتبعات اللياقة
+Internet of Things (IoT),connected cars,🚗📡,internet-enabled vehicles,سيارات متصلة
+Internet of Things (IoT),smart grid,⚡🕸️,intelligent power network,شبكة ذكية
+Internet of Things (IoT),industrial IoT,🏭🌐,IoT in factories,إنترنت الأشياء الصناعي
+Internet of Things (IoT),digital twin,💻🔄,virtual replica,توأم رقمي
+Internet of Things (IoT),remote monitoring,📡👁️,distant observation,مراقبة عن بعد
+Internet of Things (IoT),fleet management,🚚📋,vehicle tracking,إدارة الأسطول
+Internet of Things (IoT),asset tracking,📦📍,item location monitoring,تتبع الأصول
+Internet of Things (IoT),supply chain visibility,📦👁️,logistics transparency,رؤية سلسلة التوريد
+Internet of Things (IoT),smart agriculture,🌾💡,tech-enhanced farming,زراعة ذكية
+Internet of Things (IoT),precision farming,🎯🌾,data-driven agriculture,الزراعة الدقيقة
+Internet of Things (IoT),environmental monitoring,🌍📡,nature tracking,مراقبة بيئية
+Internet of Things (IoT),air quality sensors,🌬️📡,pollution detectors,أجهزة استشعار جودة الهواء
+Internet of Things (IoT),water quality monitoring,💧🔍,water testing,مراقبة جودة المياه
+Internet of Things (IoT),smart lighting,💡🕸️,automated illumination,إضاءة ذكية
+Internet of Things (IoT),energy management,⚡📋,power optimization,إدارة الطاقة
+Internet of Things (IoT),demand response,📉⚡,adjusting usage to supply,استجابة للطلب
+Internet of Things (IoT),connected health,🩺🌐,remote healthcare,صحة متصلة
+Internet of Things (IoT),remote patient monitoring,🏥📡,off-site health tracking,مراقبة المرضى عن بعد
+Internet of Things (IoT),smart pills,💊📡,ingestible sensors,حبوب ذكية
+Internet of Things (IoT),wearable ECG,❤️⌚,heart monitors,تخطيط قلب يمكن ارتداؤه
+Internet of Things (IoT),fall detection,⚠️🚶,accident sensing,كشف السقوط
+Internet of Things (IoT),smart locks,🔒📱,connected locks,أقفال ذكية
+Internet of Things (IoT),video doorbells,📹🚪,camera doorbells,أجراس أبواب فيديو
+Internet of Things (IoT),home security systems,🏠🔒,house protection,أنظمة أمن المنزل
+Internet of Things (IoT),data privacy,🔒📊,information protection,خصوصية البيانات
+Internet of Things (IoT),data encryption,🔐📊,coding information,تشفير البيانات
+Internet of Things (IoT),authentication,🔑✅,identity verification,مصادقة
+Internet of Things (IoT),vulnerability,⚠️🔓,weakness,ضعف / ثغرة
+Internet of Things (IoT),botnets,🤖🕸️,networks of hacked devices,شبكات الروبوتات
+Internet of Things (IoT),firmware updates,📲🔄,software patches,تحديثات البرامج الثابتة
+Internet of Things (IoT),interoperability,🔄🔗,systems working together,قابلية التشغيل البيني
+Internet of Things (IoT),protocols,📋🌐,communication standards,بروتوكولات
+Internet of Things (IoT),bandwidth,📡📊,data transmission capacity,عرض النطاق الترددي
+Internet of Things (IoT),latency,⏱️🐢,delay time,كمون / زمن الاستجابة
+Internet of Things (IoT),cloud platform,☁️💻,online service,منصة سحابية
+Internet of Things (IoT),data visualization,📊👁️,graphical data display,تصور البيانات
+Internet of Things (IoT),dashboard,📋👁️,control panel,لوحة تحكم
+Internet of Things (IoT),scalability,📈🔄,ability to grow,قابلية التوسع
+Internet of Things (IoT),legacy systems,🕰️💻,old technology,أنظمة قديمة
+Internet of Things (IoT),retrofitting,🔧🔄,adding tech to old systems,تحديث الأنظمة القديمة
+Internet of Things (IoT),sensor fusion,📡🔄,combining sensor data,دمج بيانات الاستشعار
+Internet of Things (IoT),big data,📊📦,large datasets,بيانات ضخمة
+Internet of Things (IoT),anomaly detection,⚠️🔍,finding outliers,كشف الشذوذ
+Internet of Things (IoT),real-time analytics,⏱️📊,instant analysis,تحليلات فورية
+Internet of Things (IoT),predictive analytics,🔮📊,forecasting,تحليلات تنبؤية
+Internet of Things (IoT),prescriptive analytics,📋🔮,recommending actions,تحليلات إرشادية
+Internet of Things (IoT),lifecycle management,🔄📋,managing from start to end,إدارة دورة الحياة
+Internet of Things (IoT),device provisioning,📱🔧,setting up devices,تجهيز الأجهزة
+Internet of Things (IoT),over-the-air updates,📡🔄,wireless updates,تحديثات لاسلكية
+Internet of Things (IoT),connectivity,📡🔗,ability to connect,اتصال
+Internet of Things (IoT),5G networks,📡5️⃣,next-gen mobile networks,شبكات الجيل الخامس
+Internet of Things (IoT),LPWAN,📡🔋,low-power wide-area network,شبكة واسعة منخفضة الطاقة
+Internet of Things (IoT),Wi-Fi,📡🔄,wireless internet,واي فاي
+Internet of Things (IoT),Bluetooth,📡🔵,short-range wireless,بلوتوث
+Internet of Things (IoT),RFID,📡🏷️,radio frequency identification,تحديد الترددات الراديوية
+Internet of Things (IoT),NFC,📡📱,near-field communication,اتصال قريب المدى
+Internet of Things (IoT),satellite IoT,🛰️📡,IoT via satellite,إنترنت الأشياء عبر الأقمار الصناعية
+Internet of Things (IoT),mesh networks,🕸️📡,interconnected network,شبكات شبكية
+Internet of Things (IoT),gateway,🚪🌐,connection point,بوابة
+Safety in Engineering,safety,🛡️⚠️,protection from harm,سلامة
+Safety in Engineering,rigorous testing,🔬✅,strict checking,اختبارات صارمة
+Safety in Engineering,safety standards,📏⚖️,official safety rules,معايير السلامة
+Safety in Engineering,safety protocols,📋🛡️,set safety procedures,بروتوكولات السلامة
+Safety in Engineering,personal protective equipment (PPE),🥽⛑️,protective gear,معدات الوقاية الشخصية
+Safety in Engineering,structural integrity,🏗️🔩,strength of a structure,السلامة الإنشائية
+Safety in Engineering,computer-aided design (CAD),💻🖊️,digital design software,التصميم بمساعدة الحاسوب
+Safety in Engineering,functional testing,🔧✅,checking if it works,اختبار وظيفي
+Safety in Engineering,load testing,🏋️📏,testing weight capacity,اختبار الأحمال
+Safety in Engineering,risk assessment,⚠️🔍,evaluating dangers,تقييم المخاطر
+Safety in Engineering,emergency response,🚨⏱️,action in crisis,الاستجابة للطوارئ
+Safety in Engineering,paramount importance,🔑🛡️,crucial significance,أهمية قصوى
+Safety in Engineering,designing structures,🏗️✍️,planning buildings,تصميم الهياكل
+Safety in Engineering,reliable,✅🔧,dependable,موثوق
+Safety in Engineering,undergo tests,🔬✅,go through checks,الخضوع للاختبارات
+Safety in Engineering,structural testing,🏗️🔬,building strength tests,اختبارات إنشائية
+Safety in Engineering,withstand loads,🏋️🛡️,bear weight,تحمل الأحمال
+Safety in Engineering,subjected to,📋⚠️,exposed to,معرض لـ
+Safety in Engineering,performs as intended,✅🎯,works as designed,يعمل كما هو مقصود
+Safety in Engineering,established guidelines,📋✅,set rules,مبادئ توجيهية معتمدة
+Safety in Engineering,adhere to standards,✅📏,follow rules,الالتزام بالمعايير
+Safety in Engineering,in place,✅📍,established,موجودة / معتمدة
+Safety in Engineering,prevent accidents,🚫💥,stop incidents,منع الحوادث
+Safety in Engineering,prevent injuries,🚫🩹,stop harm,منع الإصابات
+Safety in Engineering,on the job,💼📍,at work,أثناء العمل
+Safety in Engineering,safety training,📚🛡️,education on safety,التدريب على السلامة
+Safety in Engineering,implementation,✅🛠️,putting into practice,تنفيذ
+Safety in Engineering,safety systems,🛡️⚙️,protective mechanisms,أنظمة السلامة
+Safety in Engineering,advanced technologies,✨💻,modern tech,تقنيات متقدمة
+Safety in Engineering,software programs,💻📀,computer applications,برامج حاسوبية
+Safety in Engineering,analyze designs,📊✍️,study plans,تحليل التصاميم
+Safety in Engineering,3D models,🖼️🏗️,three-dimensional representations,نماذج ثلاثية الأبعاد
+Safety in Engineering,safety considerations,🤔🛡️,safety factors,اعتبارات السلامة
+Safety in Engineering,critical importance,🔑⚠️,vital significance,أهمية حاسمة
+Safety in Engineering,vital role,🔑🎭,crucial function,دور حيوي
+Safety in Engineering,rely on,🤝✅,depend on,الاعتماد على
+Safety in Engineering,daily lives,📅🏠,everyday existence,الحياة اليومية
+Safety in Engineering,achieved through,✅🛠️,accomplished by,يتم تحقيقه من خلال
+Safety in Engineering,compliance,✅📏,following rules,امتثال
+Safety in Engineering,hazard identification,⚠️🔍,finding dangers,تحديد المخاطر
+Safety in Engineering,hazard control,⚠️🛡️,managing dangers,السيطرة على المخاطر
+Safety in Engineering,engineering controls,🔧🛡️,design-based safety,ضوابط هندسية
+Safety in Engineering,administrative controls,📋🛡️,policy-based safety,ضوابط إدارية
+Safety in Engineering,guardrails,🛡️🚧,protective barriers,حواجز حماية
+Safety in Engineering,machine guarding,⚙️🛡️,equipment protection,حماية الآلات
+Safety in Engineering,lockout/tagout,🔒🏷️,energy isolation,قفل/وضع علامة
+Safety in Engineering,confined space,🚪⚠️,enclosed area,مكان محصور
+Safety in Engineering,working at heights,📏⚠️,elevated work,العمل على ارتفاعات
+Safety in Engineering,fall protection,🧗🛡️,preventing falls,الحماية من السقوط
+Safety in Engineering,fire safety,🔥🛡️,fire prevention,سلامة الحريق
+Safety in Engineering,emergency evacuation,🚪🚨,leaving safely,إخلاء الطوارئ
+Safety in Engineering,first aid,🩹⛑️,initial medical care,إسعافات أولية
+Safety in Engineering,occupational health,💼🩺,workplace wellness,الصحة المهنية
+Safety in Engineering,ergonomics,🪑💺,workplace design,بيئة العمل
+Safety in Engineering,human factors,👥🔧,people-system interaction,العوامل البشرية
+Safety in Engineering,process safety,🏭🛡️,preventing industrial accidents,سلامة العمليات
+Safety in Engineering,risk management,⚠️📋,handling dangers,إدارة المخاطر
+Safety in Engineering,failure mode analysis,💔🔍,studying potential failures,تحليل أنماط الفشل
+Safety in Engineering,fault tree analysis,🌲🔍,diagramming failure paths,تحليل شجرة الأعطال
+Safety in Engineering,hazard operability study,⚠️🔧,identifying process risks,دراسة قابلية التشغيل للمخاطر
+Safety in Engineering,safety audit,📋🔍,safety inspection,تدقيق السلامة
+Safety in Engineering,safety culture,🛡️🏢,organization safety mindset,ثقافة السلامة
+Safety in Engineering,incident reporting,📋⚠️,reporting accidents,الإبلاغ عن الحوادث
+Safety in Engineering,root cause analysis,🔍🌱,finding underlying causes,تحليل السبب الجذري
+Safety in Engineering,corrective action,✅🛠️,fixing problems,إجراء تصحيحي
+Safety in Engineering,preventive action,🛡️✅,avoiding future issues,إجراء وقائي
+Safety in Engineering,continuous improvement,🔄📈,ongoing betterment,تحسين مستمر
+Safety in Engineering,safety management system,📋🛡️,organized safety approach,نظام إدارة السلامة
+Safety in Engineering,ISO standards,📏🌐,international safety norms,معايير الأيزو
+Safety in Engineering,regulatory compliance,📏✅,following laws,الامتثال التنظيمي
+Safety in Engineering,occupational safety,💼🛡️,workplace safety,سلامة مهنية
+Safety in Engineering,construction safety,🏗️🛡️,building site safety,سلامة البناء
+Safety in Engineering,structural analysis,🏗️🔍,strength evaluation,تحليل إنشائي
+Safety in Engineering,fatigue analysis,😴🔍,wear and tear study,تحليل الإجهاد
+Safety in Engineering,fracture mechanics,💔🔧,crack propagation study,ميكانيكا الكسر
+Safety in Engineering,finite element analysis,📐💻,computer simulation,تحليل العناصر المحدودة
+Safety in Engineering,safety factor,➗🛡️,design margin,عامل الأمان
+Safety in Engineering,redundancy,🔄🛡️,backup systems,تكرار / احتياطي
+Safety in Engineering,fail-safe,🛡️💔,safe failure design,آمن عند الفشل
+Safety in Engineering,resilience,🛡️🔄,ability to recover,مرونة / قدرة على التحمل
+Information Technology,information technology (IT),💻🌐,computers and networks,تكنولوجيا المعلومات
+Information Technology,networks,🕸️🔗,connected systems,شبكات
+Information Technology,software,📀💾,computer programs,برمجيات
+Information Technology,data processing,📊⚙️,organizing information,معالجة البيانات
+Information Technology,internet proliferation,🌐📈,widespread internet growth,انتشار الإنترنت
+Information Technology,cybersecurity,🔒💻,protecting from digital threats,الأمن السيبراني
+Information Technology,cloud computing,☁️💻,online data storage,الحوسبة السحابية
+Information Technology,data analytics,📊🔍,examining data for insights,تحليلات البيانات
+Information Technology,network administrator,🖧👨‍💻,IT role managing networks,مسؤول الشبكات
+Information Technology,infrastructure,🏗️🖧,underlying systems,بنية تحتية
+Information Technology,streamline processes,⚡🔄,make more efficient,تبسيط العمليات
+Information Technology,process information,🔄📊,handle data,معالجة المعلومات
+Information Technology,transmit information,📡📊,send data,نقل المعلومات
+Information Technology,store information,💾📊,save data,تخزين المعلومات
+Information Technology,integral part,🔑🧩,essential component,جزء لا يتجزأ
+Information Technology,modern life,📅🌐,contemporary existence,الحياة الحديثة
+Information Technology,industry,🏭📊,business sector,صناعة
+Information Technology,organization,🏢📋,company/group,منظمة
+Information Technology,in some capacity,🎯✅,in some way,بشكل ما
+Information Technology,drivers of growth,🚀📈,growth factors,محركات النمو
+Information Technology,revolutionized communication,🔄💬,changed interaction,أحدث ثورة في الاتصالات
+Information Technology,access information,🔍📊,obtain data,الوصول إلى المعلومات
+Information Technology,do business,💼🔄,conduct commerce,ممارسة الأعمال
+Information Technology,given rise to,🌱✨,created,أدى إلى ظهور
+Information Technology,social media management,📱📋,handling social platforms,إدارة وسائل التواصل الاجتماعي
+Information Technology,e-commerce,🛒💻,online shopping,تجارة إلكترونية
+Information Technology,web development,🌐💻,website creation,تطوير الويب
+Information Technology,key aspect,🔑🎯,important element,جانب رئيسي
+Information Technology,automate processes,⚙️🔄,make automatic,أتمتة العمليات
+Information Technology,data management,📊📋,handling data,إدارة البيانات
+Information Technology,customer service inquiries,🛒💬,client questions,استفسارات خدمة العملاء
+Information Technology,artificial intelligence,🤖💻,machine intelligence,ذكاء اصطناعي
+Information Technology,machine learning,📚🤖,learning algorithms,تعلم الآلة
+Information Technology,increasingly prevalent,📈🌐,more common,أكثر انتشارًا
+Information Technology,make predictions,🔮📊,forecast,عمل تنبؤات
+Information Technology,large amounts of data,📊📦,big data,كميات كبيرة من البيانات
+Information Technology,in high demand,📈🔥,highly sought after,في طلب كبير
+Information Technology,variety of industries,🔄🏭,different sectors,مجموعة متنوعة من الصناعات
+Information Technology,common job titles,💼📋,typical roles,مسميات وظيفية شائعة
+Information Technology,software developer,💻👨‍💻,program creator,مطور برمجيات
+Information Technology,network administrator,🖧👨‍💻,network manager,مسؤول شبكات
+Information Technology,cybersecurity specialist,🔒👨‍💻,security expert,أخصائي أمن سيبراني
+Information Technology,design systems,✍️🖧,plan systems,تصميم الأنظمة
+Information Technology,build systems,🏗️🖧,construct systems,بناء الأنظمة
+Information Technology,maintain systems,🔧🖧,keep systems working,صيانة الأنظمة
+Information Technology,support flow of information,📡🔄,enable data movement,دعم تدفق المعلومات
+Information Technology,emerging technologies,🌱✨,new tech,تقنيات ناشئة
+Information Technology,cloud computing,☁️💻,online services,حوسبة سحابية
+Information Technology,data analytics,📊🔍,data examination,تحليلات البيانات
+Information Technology,constantly evolving,🔄📈,always changing,يتطور باستمرار
+Information Technology,wide range of career opportunities,💼🌐,many job options,مجموعة واسعة من الفرص الوظيفية
+Information Technology,using technology,💻🛠️,tech application,استخدام التكنولوجيا
+Information Technology,solve problems,🧩✅,fix issues,حل المشكلات
+Information Technology,advance skills,📈🔧,improve abilities,تطوير المهارات
+Information Technology,training programs,📚💻,educational courses,برامج تدريبية
+Information Technology,resources,📦📚,tools and materials,موارد
+Information Technology,hardware,🖥️🔧,physical components,عتاد / أجهزة مادية
+Information Technology,servers,🖧📦,central computers,خوادم
+Information Technology,databases,🗄️📊,organized data stores,قواعد بيانات
+Information Technology,operating systems,💻⚙️,system software,أنظمة تشغيل
+Information Technology,applications,📱💻,software programs,تطبيقات
+Information Technology,user interface,👤💻,user interaction layer,واجهة المستخدم
+Information Technology,user experience,👤😊,user satisfaction,تجربة المستخدم
+Information Technology,front-end development,🎨💻,client-side development,تطوير الواجهة الأمامية
+Information Technology,back-end development,⚙️💻,server-side development,تطوير الواجهة الخلفية
+Information Technology,full-stack development,🔄💻,both front and back,تطوير متكامل
+Information Technology,DevOps,🔧🔄,development and operations,تطوير وعمليات
+Information Technology,agile methodology,🔄📋,iterative development,منهجية رشيقة
+Information Technology,scrum,🏉📋,agile framework,سكرم
+Information Technology,project management,📋💼,organizing projects,إدارة المشاريع
+Information Technology,IT governance,📋🏢,IT oversight,حوكمة تكنولوجيا المعلومات
+Information Technology,IT service management,🛠️📋,managing IT services,إدارة خدمات تكنولوجيا المعلومات
+Information Technology,help desk,🆘💻,support service,مكتب المساعدة
+Information Technology,technical support,🔧🆘,technical assistance,دعم فني
+Information Technology,systems integration,🔄🖧,combining systems,تكامل الأنظمة
+Information Technology,enterprise resource planning,🏢📊,business management software,تخطيط موارد المؤسسات
+Information Technology,customer relationship management,👥📋,client management software,إدارة علاقات العملاء
+Information Technology,business intelligence,📊💼,data-driven insights,ذكاء الأعمال
+Information Technology,digital transformation,💻🔄,digital shift,تحول رقمي
+Information Technology,innovation,💡✨,new ideas,ابتكار
+Information Technology,disruptive technology,💥💻,game-changing tech,تكنولوجيا مدمرة
+Information Technology,open source,🔓💻,publicly available code,مفتوح المصدر
+Information Technology,proprietary software,🔒💻,owned software,برمجيات احتكارية
+Information Technology,software as a service (SaaS),☁️💻,online software,برمجيات كخدمة
+Information Technology,platform as a service (PaaS),☁️🖧,online platform,منصة كخدمة
+Information Technology,infrastructure as a service (IaaS),☁️🏗️,online infrastructure,بنية تحتية كخدمة
+Information Technology,API,🔌💻,application programming interface,واجهة برمجة التطبيقات
+Information Technology,virtualization,🖥️🔄,virtual versions,افتراضية
+Information Technology,containerization,📦💻,packaging software,حاويات برمجية
+Information Technology,microservices,🔧🔧,small independent services,خدمات مصغرة
+Information Technology,IT architecture,🏗️💻,IT structure,هندسة تكنولوجيا المعلومات
+Chatbots in Engineering,chatbots,💬🤖,automated chat programs,روبوتات المحادثة
+Chatbots in Engineering,digital transformation,💻🔄,shift to digital systems,التحول الرقمي
+Chatbots in Engineering,technical support,🛠️💬,help for technical issues,الدعم الفني
+Chatbots in Engineering,real-time assistance,⏱️🤝,immediate help,مساعدة فورية
+Chatbots in Engineering,predictive maintenance,🔮🔧,preventing failure,صيانة تنبؤية
+Chatbots in Engineering,fault diagnosis,🔍🩺,finding problems,تشخيص الأعطال
+Chatbots in Engineering,knowledge management,📚🗂️,handling information,إدارة المعرفة
+Chatbots in Engineering,design optimization,✍️📈,improving designs,تحسين التصميم
+Chatbots in Engineering,operational downtime,⏸️🏭,period of inactivity,وقت التوقف التشغيلي
+Chatbots in Engineering,data reliability,📊✅,dependability of information,موثوقية البيانات
+Chatbots in Engineering,workflow management,🔄📋,organizing tasks,إدارة سير العمل
+Chatbots in Engineering,intelligent systems,🧠💻,smart programs,أنظمة ذكية
+Chatbots in Engineering,digital assistants,💻🤝,virtual helpers,مساعدون رقميون
+Chatbots in Engineering,collaborate,🤝🔄,work together,تعاون
+Chatbots in Engineering,complex workflows,🔄⚙️,complicated processes,سير عمل معقدة
+Chatbots in Engineering,engineering fields,🔧🌐,engineering sectors,مجالات هندسية
+Chatbots in Engineering,prominent applications,✨📱,key uses,تطبيقات بارزة
+Chatbots in Engineering,engineering-related inquiries,🔧💬,technical questions,استفسارات هندسية
+Chatbots in Engineering,detailed,📋🔍,thorough,مفصلة
+Chatbots in Engineering,highly specialized,🎯🔬,very focused,متخصصة للغاية
+Chatbots in Engineering,quick answers,⚡💬,fast responses,إجابات سريعة
+Chatbots in Engineering,precise answers,🎯💬,accurate responses,إجابات دقيقة
+Chatbots in Engineering,explain technical procedures,🔧📋,describe processes,شرح الإجراءات الفنية
+Chatbots in Engineering,recommend solutions,💡✅,suggest fixes,توصية بحلول
+Chatbots in Engineering,arrange maintenance,📅🔧,schedule repairs,ترتيب الصيانة
+Chatbots in Engineering,service requests,🛠️📋,repair orders,طلبات الخدمة
+Chatbots in Engineering,faster response times,⚡⏱️,quick replies,أوقات استجابة أسرع
+Chatbots in Engineering,user satisfaction,👤😊,client happiness,رضا المستخدم
+Chatbots in Engineering,core stages,🔑📋,main phases,مراحل أساسية
+Chatbots in Engineering,design and analysis,✍️📊,planning and evaluation,التصميم والتحليل
+Chatbots in Engineering,preliminary design ideas,✍️💡,initial concepts,أفكار تصميم أولية
+Chatbots in Engineering,early-stage simulations,🔄🔬,initial tests,محاكيات المراحل المبكرة
+Chatbots in Engineering,optimization strategies,📈🎯,improvement plans,استراتيجيات التحسين
+Chatbots in Engineering,detect design weaknesses,🔍⚠️,find flaws,كشف نقاط الضعف في التصميم
+Chatbots in Engineering,costly revisions,💰🔄,expensive changes,مراجعات مكلفة
+Chatbots in Engineering,conserve time,⏱️✅,save time,توفير الوقت
+Chatbots in Engineering,conserve resources,📦✅,save resources,الحفاظ على الموارد
+Chatbots in Engineering,accurate information,🎯📊,correct data,معلومات دقيقة
+Chatbots in Engineering,manuals,📘📋,instruction books,كتيبات إرشادية
+Chatbots in Engineering,specifications,📏📋,detailed requirements,مواصفات
+Chatbots in Engineering,research data,🔬📊,scientific information,بيانات بحثية
+Chatbots in Engineering,knowledge managers,📚🗂️,information handlers,مديرو المعرفة
+Chatbots in Engineering,retrieve information,🔍📊,fetch data,استرجاع المعلومات
+Chatbots in Engineering,large databases,🗄️📊,big data stores,قواعد بيانات كبيرة
+Chatbots in Engineering,technical documents,📘🔧,engineering papers,وثائق فنية
+Chatbots in Engineering,enhance decision-making,🤔📈,improve choices,تعزيز اتخاذ القرارات
+Chatbots in Engineering,focus on innovation,💡🎯,concentrate on new ideas,التركيز على الابتكار
+Chatbots in Engineering,information searching,🔍📊,looking for data,البحث عن المعلومات
+Chatbots in Engineering,industrial environments,🏭🌐,factory settings,بيئات صناعية
+Chatbots in Engineering,predictive maintenance,🔮🔧,preventing breakdowns,صيانة تنبؤية
+Chatbots in Engineering,fault diagnosis,🔍⚠️,problem identification,تشخيص الأعطال
+Chatbots in Engineering,sensor data,📡📊,detector information,بيانات الاستشعار
+Chatbots in Engineering,historical performance records,📜📊,past data,سجلات الأداء التاريخية
+Chatbots in Engineering,anticipate equipment failures,🔮⚙️💔,predict breakdowns,توقع أعطال المعدات
+Chatbots in Engineering,recommend preventive actions,🛡️✅,suggest precautions,توصية بإجراءات وقائية
+Chatbots in Engineering,step-by-step troubleshooting,🔍🔧,guided problem-solving,استكشاف الأخطاء خطوة بخطوة
+Chatbots in Engineering,unexpected breakdowns,💥⚙️,sudden failures,أعطال غير متوقعة
+Chatbots in Engineering,operational downtime,⏸️🏭,inactivity period,وقت التوقف التشغيلي
+Chatbots in Engineering,engineering education,📚🔧,teaching engineering,التعليم الهندسي
+Chatbots in Engineering,professional development,📈💼,skill growth,تطوير مهني
+Chatbots in Engineering,interactive lessons,🔄📚,engaging classes,دروس تفاعلية
+Chatbots in Engineering,assessments,📋✅,evaluations,تقييمات
+Chatbots in Engineering,immediate feedback,⚡💬,instant response,تغذية راجعة فورية
+Chatbots in Engineering,refine skills,🔧📈,improve abilities,صقل المهارات
+Chatbots in Engineering,onboarding process,🚪💼,new employee integration,عملية الاندماج
+Chatbots in Engineering,new engineers,👷‍♂️🆕,fresh graduates,مهندسون جدد
+Chatbots in Engineering,organizational procedures,🏢📋,company processes,إجراءات تنظيمية
+Chatbots in Engineering,data reliability,📊✅,data trustworthiness,موثوقية البيانات
+Chatbots in Engineering,cybersecurity,🔒💻,digital security,أمن سيبراني
+Chatbots in Engineering,promising future,✨🔮,optimistic outlook,مستقبل واعد
+Chatbots in Engineering,enhance efficiency,⚡📈,improve productivity,تعزيز الكفاءة
+Chatbots in Engineering,enhance productivity,📈✅,increase output,تعزيز الإنتاجية
+Chatbots in Engineering,enhance innovation,💡📈,boost creativity,تعزيز الابتكار
+Chatbots in Engineering,key contributors,🔑🤝,important participants,مساهمون رئيسيون
+Chatbots in Engineering,smarter landscape,🧠🌍,more intelligent environment,مشهد أكثر ذكاءً
+Chatbots in Engineering,adaptive engineering,🔄🔧,flexible engineering,هندسة تكيفية
+Chatbots in Engineering,conversational AI,💬🤖,dialogue-based AI,ذكاء اصطناعي محادثة
+Chatbots in Engineering,natural language understanding,🗣️🧠,comprehending speech,فهم اللغة الطبيعية
+Chatbots in Engineering,intent recognition,🎯🧠,identifying user goals,التعرف على النية
+Chatbots in Engineering,entity extraction,🔍📊,pulling key information,استخراج الكيانات
+Chatbots in Engineering,dialog management,💬📋,managing conversation,إدارة الحوار
+Chatbots in Engineering,context awareness,🔍🌐,understanding situation,الوعي بالسياق
+Chatbots in Engineering,multilingual support,🗣️🌐,multiple languages,دعم متعدد اللغات
+Chatbots in Engineering,voice assistants,🎙️🤖,voice-activated bots,مساعدات صوتية
+Chatbots in Engineering,text-to-speech,📝🔊,written to spoken,تحويل النص إلى كلام
+Chatbots in Engineering,speech-to-text,🗣️📝,spoken to written,تحويل الكلام إلى نص
+Chatbots in Engineering,API integration,🔌🔄,connecting systems,تكامل واجهة البرمجة
+Chatbots in Engineering,enterprise chatbots,🏢💬,business chatbots,روبوتات محادثة للمؤسسات
+Chatbots in Engineering,customer support chatbots,🛒💬,service bots,روبوتات دعم العملاء
+Chatbots in Engineering,internal helpdesk,🆘🏢,employee support,مكتب المساعدة الداخلي
+Chatbots in Engineering,IT service management,🛠️📋,managing IT services,إدارة خدمات تكنولوجيا المعلومات
+Chatbots in Engineering,human-in-the-loop,👥🔄,human oversight,إشراف بشري
+Chatbots in Engineering,escalation protocols,📈📋,handoff procedures,بروتوكولات التصعيد
+Chatbots in Engineering,user authentication,🔑👤,identity verification,مصادقة المستخدم
+Chatbots in Engineering,data encryption,🔐📊,coding data,تشفير البيانات
+Chatbots in Engineering,compliance standards,✅📏,regulation adherence,معايير الامتثال
+Chatbots in Engineering,GDPR,🔒🌐,privacy regulation,اللائحة العامة لحماية البيانات
+Chatbots in Engineering,hallucination,💭🤖,false AI outputs,هلوسة
+Chatbots in Engineering,model training,🏋️🤖,AI learning,تدريب النموذج
+Chatbots in Engineering,fine-tuning,🔧🎯,precision adjustment,ضبط دقيق
+Chatbots in Engineering,domain-specific chatbots,🎯💬,specialized bots,روبوتات محادثة متخصصة
+Chatbots in Engineering,engineering knowledge base,🔧📚,technical information store,قاعدة المعرفة الهندسية
+Chatbots in Engineering,decision support systems,🤔🛠️,assisting choices,أنظمة دعم القرار
+Green Energy,green energy,🌿⚡,environmentally friendly power,طاقة خضراء
+Green Energy,renewable energy,♻️🔋,energy that replenishes,طاقة متجددة
+Green Energy,solar energy,☀️🔆,energy from the sun,طاقة شمسية
+Green Energy,wind energy,🌬️💨,energy from wind,طاقة الرياح
+Green Energy,hydropower,💧⚡,energy from flowing water,الطاقة المائية
+Green Energy,geothermal energy,🌋🔥,energy from earth's heat,طاقة حرارية أرضية
+Green Energy,biomass,🌾🔥,energy from organic matter,كتلة حيوية
+Green Energy,carbon emissions,🏭💨,carbon dioxide released,انبعاثات الكربون
+Green Energy,energy independence,🔋🏠,self-sufficient power,استقلال الطاقة
+Green Energy,sustainable supply,♻️📦,endless resource,إمداد مستدام
+Green Energy,photovoltaic panels,☀️🔌,convert sunlight to electricity,ألواح كهروضوئية
+Green Energy,environmental awareness,🌍🧠,eco-consciousness,وعي بيئي
+Green Energy,combat climate change,🛡️🌡️,fight global warming,مكافحة تغير المناخ
+Green Energy,beacon of hope,✨🔆,inspiring solution,منارة أمل
+Green Energy,sustainable future,🌿🔮,long-term healthy planet,مستقبل مستدام
+Green Energy,harnessing nature,🌍⚡,using natural forces,تسخير الطبيعة
+Green Energy,generate electricity,⚡🔌,produce power,توليد الكهرباء
+Green Energy,meet energy needs,✅⚡,fulfill power requirements,تلبية احتياجات الطاقة
+Green Energy,minimizing impact,📉🌍,reducing harm,تقليل التأثير
+Green Energy,unique advantages,✨➕,special benefits,مزايا فريدة
+Green Energy,applications,📱💡,uses,تطبيقات
+Green Energy,capturing sunlight,☀️📸,collecting solar rays,التقاط ضوء الشمس
+Green Energy,abundant,📦✨,plentiful,وفير
+Green Energy,versatile,🔄✨,many uses,متعدد الاستخدامات
+Green Energy,small-scale applications,🔽📱,small uses,تطبيقات صغيرة النطاق
+Green Energy,large-scale applications,🔼📱,broad uses,تطبيقات كبيرة النطاق
+Green Energy,wind turbines,🌬️🌀,wind-powered generators,توربينات الرياح
+Green Energy,kinetic energy,🏃⚡,energy of motion,طاقة حركية
+Green Energy,electrical power,⚡🔌,electricity,طاقة كهربائية
+Green Energy,scalable,📈🔄,can grow,قابل للتوسع
+Green Energy,onshore wind farms,🏞️🌬️,land-based wind,مزارع رياح برية
+Green Energy,offshore wind farms,🌊🌬️,sea-based wind,مزارع رياح بحرية
+Green Energy,flowing water,💧🌊,moving water,مياه متدفقة
+Green Energy,dams,🏗️💧,barriers for water,سدود
+Green Energy,waterfalls,💧🏞️,falling water,شلالات
+Green Energy,oldest form,🕰️📜,earliest type,أقدم شكل
+Green Energy,widely used,🌐✅,commonly used,مستخدم على نطاق واسع
+Green Energy,organic materials,🌾🧪,natural substances,مواد عضوية
+Green Energy,wood,🪵🌲,timber,خشب
+Green Energy,agricultural residues,🌾🗑️,farm leftovers,مخلفات زراعية
+Green Energy,organic waste,🗑️🌾,biological trash,نفايات عضوية
+Green Energy,biofuel production,⛽🌾,making fuel from biomass,إنتاج الوقود الحيوي
+Green Energy,heating,🔥🌡️,warming,تدفئة
+Green Energy,low emissions,📉💨,few pollutants,انبعاثات منخفضة
+Green Energy,continuous operation,🔄⚙️,constant running,تشغيل مستمر
+Green Energy,adoption,✅🌿,taking up use,تبني
+Green Energy,multiple advantages,✨➕,many benefits,مزايا متعددة
+Green Energy,substantial reduction,📉✨,big decrease,خفض كبير
+Green Energy,fight against climate change,🛡️🌡️,battling warming,مكافحة تغير المناخ
+Green Energy,diversifying energy sources,🔄⚡,variety of power,تنويع مصادر الطاقة
+Green Energy,reliance on imported fossil fuels,🛢️📦,foreign fuel dependence,الاعتماد على الوقود الأحفوري المستورد
+Green Energy,employment opportunities,💼📈,jobs,فرص عمل
+Green Energy,manufacturing solar panels,🏭☀️,making panels,تصنيع الألواح الشمسية
+Green Energy,maintaining wind turbines,🔧🌬️,repairing turbines,صيانة توربينات الرياح
+Green Energy,long-lasting,⏱️✨,durable,طويل الأمد
+Green Energy,environmentally friendly,🌿✅,eco-friendly,صديق للبيئة
+Green Energy,improved air quality,🌬️📈,cleaner air,تحسين جودة الهواء
+Green Energy,improved water quality,💧📈,cleaner water,تحسين جودة المياه
+Green Energy,minimizing pollution,📉🏭,reducing contaminants,تقليل التلوث
+Green Energy,human health,👥🩺,people's wellness,صحة الإنسان
+Green Energy,ecosystems,🌍🦋,natural systems,النظم البيئية
+Green Energy,pressing challenges,⚠️📋,urgent problems,تحديات ملحة
+Green Energy,finite fossil fuel resources,🛢️📉,limited fuels,موارد الوقود الأحفوري المحدودة
+Green Energy,compelling solution,✨✅,convincing answer,حل مقنع
+Green Energy,essential solution,🔑✅,necessary answer,حل أساسي
+Green Energy,transitioning to clean energy,🔄🌿,shifting to green power,التحول إلى الطاقة النظيفة
+Green Energy,sustainable energy sources,🌿⚡,renewable power,مصادر طاقة مستدامة
+Green Energy,investments,💰📈,funding,استثمارات
+Green Energy,driving innovation,🚀💡,pushing progress,دفع الابتكار
+Green Energy,accessible,✅🚪,available,متاح
+Green Energy,cost-effective,💰✅,economical,فعال من حيث التكلفة
+Green Energy,path forward,🛤️✨,way ahead,طريق للمستقبل
+Green Energy,cleaner future,✨🌍,less polluted tomorrow,مستقبل أنظف
+Green Energy,sustainable future,🌿🔮,lasting tomorrow,مستقبل مستدام
+Green Energy,environmentally responsible,🌿🤝,eco-accountable,مسؤول بيئيًا
+Green Energy,revolutionize the way we power,🔄⚡,change energy use,إحداث ثورة في طريقة توليد الطاقة
+Green Energy,carbon footprint,👣🏭,environmental impact,بصمة كربونية
+Green Energy,secure a better future,🔒✨,ensure improved tomorrow,تأمين مستقبل أفضل
+Green Energy,generations to come,👶🌍,future people,الأجيال القادمة
+Green Energy,embracing green energy,🤝🌿,adopting clean power,تبني الطاقة الخضراء
+Green Energy,necessity,🔑✅,essential need,ضرورة
+Green Energy,well-being of our planet,🌍😊,earth's health,رفاهية كوكبنا
+Green Energy,energy storage,🔋📦,storing power,تخزين الطاقة
+Green Energy,battery technology,🔋🔧,power storage tech,تقنية البطاريات
+Green Energy,grid integration,⚡🕸️,connecting to network,دمج الشبكة
+Green Energy,solar farms,☀️🏭,large solar arrays,مزارع شمسية
+Green Energy,floating solar,💧☀️,water-based solar,طاقة شمسية عائمة
+Green Energy,concentrated solar power,🔍☀️,focused sunlight solar,طاقة شمسية مركزة
+Green Energy,offshore wind,🌊🌬️,sea wind power,طاقة رياح بحرية
+Green Energy,run-of-river hydropower,💧🔄,non-dam hydro,طاقة مائية جارية
+Green Energy,pumped storage,💧🔋,water-based storage,تخزين بالضخ
+Green Energy,enhanced geothermal,🌋⚡,improved geothermal,طاقة حرارية أرضية محسنة
+Green Energy,biogas,💨🌾,methane from waste,غاز حيوي
+Green Energy,biofuels,⛽🌾,fuel from biomass,وقود حيوي
+Green Energy,green hydrogen,💚💨,clean hydrogen,هيدروجين أخضر
+Green Energy,electrolysis,⚡💧,splitting water,تحليل كهربائي
+Green Energy,energy transition,🔄⚡,shift to renewables,تحول الطاقة
+Green Energy,net zero,0️⃣⚖️,carbon balance,صافي صفر
+Green Energy,decarbonization,📉🏭,removing carbon,إزالة الكربون
+Green Energy,carbon capture and storage,🪤💨,trapping emissions,احتجاز الكربون وتخزينه
+Green Energy,circular economy,🔄♻️,waste-free economy,اقتصاد دائري
+Green Energy,sustainable development,🌍📈,eco-friendly growth,تنمية مستدامة
+Sustainable Materials,sustainable materials,♻️🏗️,eco-friendly resources,مواد مستدامة
+Sustainable Materials,bamboo,🎋🏠,fast-growing grass for construction,خيزران
+Sustainable Materials,recycled steel,🔩♻️,steel from scrap metal,فولاذ معاد تدويره
+Sustainable Materials,cross-laminated timber (CLT),🪵🔨,strong wood panels,خشب مصفح متقاطع
+Sustainable Materials,renewable resource,♻️🌱,resource that replenishes,مورد متجدد
+Sustainable Materials,rammed earth,🧱🌍,compressed soil for walls,أرض مدكوكة
+Sustainable Materials,greenhouse gas reduction,🏭📉,lowering emissions,خفض غازات الاحتباس الحراري
+Sustainable Materials,natural resource conservation,🌳💧,protecting resources,الحفاظ على الموارد الطبيعية
+Sustainable Materials,prefabricated components,🧩🏭,pre-made building parts,مكونات مسبقة الصنع
+Sustainable Materials,structural elements,🏗️🔩,load-bearing parts,عناصر إنشائية
+Sustainable Materials,energy-intensive production,⚡🏭,high energy manufacturing,إنتاج كثيف الطاقة
+Sustainable Materials,lesser impact,📉🌍,reduced effect,تأثير أقل
+Sustainable Materials,recycled,♻️🔄,processed again,معاد تدويره
+Sustainable Materials,conserve natural resources,🛡️🌳,protect nature,الحفاظ على الموارد الطبيعية
+Sustainable Materials,healthier buildings,🏠😊,wellness-focused structures,مباني أكثر صحة
+Sustainable Materials,efficient buildings,⚡🏠,energy-saving structures,مباني أكثر كفاءة
+Sustainable Materials,fast-growing grass,🌾⚡,quick-growing plant,عشب سريع النمو
+Sustainable Materials,harvested in as little as three years,🌾📅,collected quickly,يتم حصاده في ثلاث سنوات
+Sustainable Materials,strong and durable,💪🛡️,powerful and lasting,قوي ومتين
+Sustainable Materials,suitable for construction,✅🏗️,fit for building,مناسب للبناء
+Sustainable Materials,flooring,🚶🧱,floor material,أرضيات
+Sustainable Materials,walls,🧱🏠,vertical structures,جدران
+Sustainable Materials,roofing,🏠🔝,roof material,أسقف
+Sustainable Materials,furniture,🪑🏠,household items,أثاث
+Sustainable Materials,building components,🧩🏗️,construction parts,مكونات البناء
+Sustainable Materials,traditional production process,🏭🕰️,conventional manufacturing,عملية الإنتاج التقليدية
+Sustainable Materials,energy-intensive,⚡📈,uses much energy,كثيف الطاقة
+Sustainable Materials,generates greenhouse gases,🏭💨,produces emissions,ينتج غازات دفيئة
+Sustainable Materials,scrap metal,🔩🗑️,metal waste,خردة معدنية
+Sustainable Materials,collected and melted down,📦🔥,gathered and liquefied,يتم جمعها وصهرها
+Sustainable Materials,reducing need for raw materials,📉📦,less virgin resources,تقليل الحاجة للمواد الخام
+Sustainable Materials,structural elements,🏗️🔩,supporting parts,عناصر إنشائية
+Sustainable Materials,layers of wood,🪵📚,wood sheets,طبقات من الخشب
+Sustainable Materials,glued together,🪵🔗,bonded,ملصقة معًا
+Sustainable Materials,stable material,⚖️🏗️,steady substance,مادة مستقرة
+Sustainable Materials,in place of concrete,🔄🏗️,instead of concrete,بدلاً من الخرسانة
+Sustainable Materials,in place of steel,🔄🔩,instead of steel,بدلاً من الفولاذ
+Sustainable Materials,production process,🏭🔄,manufacturing method,عملية الإنتاج
+Sustainable Materials,prefabricated building components,🧩🏗️,pre-made parts,مكونات بناء مسبقة الصنع
+Sustainable Materials,recycled plastic,♻️🧴,plastic waste reused,بلاستيك معاد تدويره
+Sustainable Materials,recycled rubber,♻️🩴,rubber waste reused,مطاط معاد تدويره
+Sustainable Materials,rammed earth,🧱🌍,compressed earth,أرض مدكوكة
+Sustainable Materials,technique,🔧🛠️,method,تقنية
+Sustainable Materials,mixture of soil and clay,🌍🧪,earth blend,خليط من التربة والطين
+Sustainable Materials,compressed,📦🔨,squeezed,مضغوط
+Sustainable Materials,solid and stable,💪⚖️,firm and steady,صلب ومستقر
+Sustainable Materials,lesser environmental impact,📉🌍,reduced ecological effect,تأثير بيئي أقل
+Sustainable Materials,conclusion,🔚📋,final thought,استنتاج
+Sustainable Materials,life cycle assessment,🔄📊,environmental impact study,تقييم دورة الحياة
+Sustainable Materials,embodied carbon,🏭💨,carbon in materials,كربون مضمّن
+Sustainable Materials,operational carbon,⚡💨,carbon from operation,كربون تشغيلي
+Sustainable Materials,low-carbon materials,📉💨,low emission materials,مواد منخفضة الكربون
+Sustainable Materials,circular construction,🔄🏗️,waste-free building,بناء دائري
+Sustainable Materials,design for disassembly,✍️🔧,easy-to-take-apart design,تصميم لسهولة التفكيك
+Sustainable Materials,reuse,♻️🔄,using again,إعادة استخدام
+Sustainable Materials,recycling,♻️🗑️,processing waste,إعادة تدوير
+Sustainable Materials,upcycling,♻️✨,improving waste,إعادة تدوير إبداعية
+Sustainable Materials,green building certification,✅🏗️,eco-building standards,شهادة المباني الخضراء
+Sustainable Materials,LEED,🏅🏗️,green building standard,الريادة في الطاقة والتصميم البيئي
+Sustainable Materials,BREEAM,🏅🏗️,sustainability assessment,طريقة تقييم البيئة للمباني
+Sustainable Materials,net-zero building,0️⃣🏗️,self-sufficient building,مبنى صافي صفر
+Sustainable Materials,passive house,🏠💡,ultra-low energy building,منزل سلبي
+Sustainable Materials,biobased materials,🧬🏗️,plant-based materials,مواد حيوية المصدر
+Sustainable Materials,hempcrete,🌾🧱,hemp-lime concrete,خَرسانة القنب
+Sustainable Materials,mycelium,🍄🧱,fungus-based material,فطريات
+Sustainable Materials,straw bale,🌾🧱,straw construction,بالات القش
+Sustainable Materials,reclaimed wood,🪵♻️,reused timber,خشب مستصلح
+Sustainable Materials,salvaged materials,🔧♻️,rescued items,مواد منقذة
+Sustainable Materials,low-VOC materials,📉🧪,low toxic emissions,مواد منخفضة المركبات العضوية المتطايرة
+Sustainable Materials,thermal insulation,🔥🛡️,heat barrier,عزل حراري
+Sustainable Materials,energy performance,⚡📈,energy efficiency,أداء الطاقة
+Sustainable Materials,durable materials,🛡️🏗️,long-lasting substances,مواد متينة
+Sustainable Materials,lifecycle cost,🔄💰,total cost over time,تكلفة دورة الحياة
+Smart Clothes,smart clothes,👕💡,garments with technology,ملابس ذكية
+Smart Clothes,sensors,📡🩺,devices detecting changes,حساسات
+Smart Clothes,electronic fibers,🧵⚡,conductive threads,ألياف إلكترونية
+Smart Clothes,vital signs,❤️🌡️,health indicators,علامات حيوية
+Smart Clothes,continuous monitoring,📈👀,constant observation,مراقبة مستمرة
+Smart Clothes,rehabilitation,🩺🏃,recovery process,تأهيل
+Smart Clothes,muscle activity,💪⚡,muscle function,نشاط عضلي
+Smart Clothes,interactive clothing,👕🔄,clothes that respond,ملابس تفاعلية
+Smart Clothes,hazardous conditions,⚠️🔥,dangerous environments,ظروف خطرة
+Smart Clothes,wireless connections,📡📶,no-cable links,اتصالات لاسلكية
+Smart Clothes,navigation,🧭🗺️,finding the way,ملاحة / توجيه
+Smart Clothes,fashion meets technology,👗💻,style and tech combined,الموضة تلتقي بالتكنولوجيا
+Smart Clothes,garments,👕🧥,clothing items,ملابس
+Smart Clothes,collect information,📊📡,gather data,جمع المعلومات
+Smart Clothes,respond to needs,🔄🤝,react to requirements,الاستجابة للاحتياجات
+Smart Clothes,electronic fibers,🧵⚡,tech threads,ألياف إلكترونية
+Smart Clothes,ordinary clothing,👕🔄,regular garments,ملابس عادية
+Smart Clothes,smart systems,🧠⚙️,intelligent systems,أنظمة ذكية
+Smart Clothes,simple designs,✍️🔄,basic styles,تصاميم بسيطة
+Smart Clothes,heated jackets,🧥🔥,warming coats,سترات مدفأة
+Smart Clothes,lighted fabrics,💡🧵,glowing materials,أقمشة مضيئة
+Smart Clothes,advanced garments,✨👕,high-tech clothing,ملابس متطورة
+Smart Clothes,monitor the body,🩺👁️,track health,مراقبة الجسم
+Smart Clothes,interact with digital devices,💻🔄,engage with tech,التفاعل مع الأجهزة الرقمية
+Smart Clothes,healthcare,🏥🩺,medical field,رعاية صحية
+Smart Clothes,track vital signs,❤️📊,monitor health indicators,تتبع العلامات الحيوية
+Smart Clothes,heart rate,❤️📈,pulse,معدل ضربات القلب
+Smart Clothes,temperature,🌡️🔥,body heat,درجة الحرارة
+Smart Clothes,breathing,🫁🌬️,respiration,التنفس
+Smart Clothes,posture,🧍📐,body position,الوضعية
+Smart Clothes,health monitoring,🩺📊,health tracking,مراقبة الصحة
+Smart Clothes,without disturbing daily life,📅😌,non-intrusive,دون إزعاج الحياة اليومية
+Smart Clothes,detect problems early,🔍🕰️,early diagnosis,اكتشاف المشكلات مبكرًا
+Smart Clothes,manage long-term illnesses,🩺📅,chronic care,إدارة الأمراض المزمنة
+Smart Clothes,guiding patients,🧭👥,directing individuals,توجيه المرضى
+Smart Clothes,move correctly,🚶✅,proper movement,التحرك بشكل صحيح
+Smart Clothes,support recovery,🤝🩹,aid healing,دعم التعافي
+Smart Clothes,after injuries,🩹💔,post-trauma,بعد الإصابات
+Smart Clothes,medical treatment,🩺💊,healthcare,علاج طبي
+Smart Clothes,sports and fitness,🏃💪,athletics and exercise,الرياضة واللياقة البدنية
+Smart Clothes,athletes,🏃‍♂️🏆,sportspeople,رياضيون
+Smart Clothes,regular users,👥🏃,general public,مستخدمون عاديون
+Smart Clothes,understand physical performance,📊💪,analyze fitness,فهم الأداء البدني
+Smart Clothes,measure movement,📏🚶,track motion,قياس الحركة
+Smart Clothes,measure effort,📏💪,track exertion,قياس الجهد
+Smart Clothes,measure muscle activity,💪📊,track muscles,قياس النشاط العضلي
+Smart Clothes,improve training,📈🏋️,enhance exercise,تحسين التدريب
+Smart Clothes,increase performance,📈🏆,boost results,زيادة الأداء
+Smart Clothes,reduce injuries,📉🩹,lower harm,تقليل الإصابات
+Smart Clothes,safer exercise,🛡️🏃,secure activity,تمرين أكثر أمانًا
+Smart Clothes,effective exercise,✅🏃,productive training,تمرين فعال
+Smart Clothes,fashion world,👗🌍,style industry,عالم الموضة
+Smart Clothes,designers,✍️👗,fashion creators,مصممون
+Smart Clothes,interactive clothing,👕🔄,responsive garments,ملابس تفاعلية
+Smart Clothes,changes color,🎨🔄,shifts hue,تغيير اللون
+Smart Clothes,reacts to sound,🔊🔄,responds to audio,يتفاعل مع الصوت
+Smart Clothes,reacts to movement,🚶🔄,responds to motion,يتفاعل مع الحركة
+Smart Clothes,more creative,✨🎨,more imaginative,أكثر إبداعًا
+Smart Clothes,more personal,👤💖,more individualized,أكثر تخصيصًا
+Smart Clothes,workplaces,💼🏭,job sites,أماكن العمل
+Smart Clothes,smart workwear,👕💼,tech work clothes,ملابس عمل ذكية
+Smart Clothes,improves safety,📈🛡️,enhances protection,تحسين السلامة
+Smart Clothes,detecting dangerous conditions,🔍⚠️,identifying hazards,اكتشاف الظروف الخطرة
+Smart Clothes,heat,🔥🌡️,high temperature,حرارة
+Smart Clothes,harmful gases,💨⚠️,toxic fumes,غازات ضارة
+Smart Clothes,sending warnings,⚠️📡,alerting,إرسال تحذيرات
+Smart Clothes,real time,⏱️⚡,instant,الوقت الفعلي
+Smart Clothes,people with disabilities,👥🩼,individuals with impairments,أشخاص ذوو إعاقة
+Smart Clothes,provide support,🤝🛡️,offer assistance,تقديم الدعم
+Smart Clothes,greater independence,📈🆓,more autonomy,استقلالية أكبر
+Smart Clothes,features that assist movement,⚙️🚶,mobility aids,خصائص تساعد على الحركة
+Smart Clothes,features that assist navigation,⚙️🧭,direction aids,خصائص تساعد على التنقل
+Smart Clothes,look and feel normal,👕😌,appear regular,تبدو وتشعر بأنها عادية
+Smart Clothes,environmentally friendly materials,🌿🧵,eco fabrics,مواد صديقة للبيئة
+Smart Clothes,more intelligent,🧠📈,smarter,أكثر ذكاءً
+Smart Clothes,artificial intelligence,🤖🧠,machine intelligence,ذكاء اصطناعي
+Smart Clothes,important part of daily life,🔑📅,key daily element,جزء مهم من الحياة اليومية
+Smart Clothes,combine comfort,😌➕,merge ease,تجمع بين الراحة
+Smart Clothes,combine style,👗➕,merge fashion,تجمع بين الأناقة
+Smart Clothes,combine useful technology,💡➕,merge practical tech,تجمع بين التكنولوجيا المفيدة
+Smart Clothes,e-textiles,🧵💻,electronic textiles,منسوجات إلكترونية
+Smart Clothes,conductive fabrics,⚡🧵,electricity-conducting cloth,أقمشة موصلة
+Smart Clothes,flexible electronics,🔄💻,bendable circuits,إلكترونيات مرنة
+Smart Clothes,wearable technology,⌚👕,tech worn on body,تكنولوجيا يمكن ارتداؤها
+Smart Clothes,biometric monitoring,🩺📊,biological tracking,مراقبة حيوية
+Smart Clothes,perspiration analysis,💦🔍,sweat testing,تحليل العرق
+Smart Clothes,hydration sensors,💧📡,water level detectors,حساسات الترطيب
+Smart Clothes,stress detection,😟🔍,anxiety sensing,كشف التوتر
+Smart Clothes,sleep tracking,😴📊,sleep monitoring,تتبع النوم
+Smart Clothes,thermoregulation,🌡️🔄,temperature control,تنظيم حراري
+Smart Clothes,phase change materials,🔄🧪,temperature-regulating substances,مواد متغيرة الطور
+Smart Clothes,impact protection,💥🛡️,collision safety,الحماية من الصدمات
+Smart Clothes,adaptive clothing,🔄👕,adjustable garments,ملابس تكيفية
+Smart Clothes,assistive technology,🤝🔧,aiding devices,تكنولوجيا مساعدة
+Smart Clothes,motion capture,🎥🚶,movement recording,التقاط الحركة
+Smart Clothes,augmented reality,🕶️➕,AR,واقع معزز
+Smart Clothes,haptic feedback,🤚📳,touch response,ردود فعل لمسية
+Smart Clothes,energy harvesting,⚡📥,power generation,حصاد الطاقة
+Smart Clothes,flexible batteries,🔋🔄,bendable power sources,بطاريات مرنة
+Smart Clothes,self-powered sensors,🔋📡,self-charging detectors,حساسات ذاتية التغذية
+Smart Clothes,anti-microbial fabrics,🦠🚫,germ-resistant cloth,أقمشة مضادة للميكروبات
+Smart Clothes,UV protection,☀️🛡️,ultraviolet defense,حماية من الأشعة فوق البنفسجية
+Smart Clothes,moisture management,💧📋,wetness control,إدارة الرطوبة
+Smart Clothes,odor control,👃🚫,smell prevention,التحكم في الروائح
+Smart Clothes,biodegradable electronics,♻️💻,eco-friendly circuits,إلكترونيات قابلة للتحلل
+Smart Clothes,sustainable wearables,🌿⌚,eco-friendly tech wear,أجهزة قابلة للارتداء مستدامة
+Smart Cities,smart cities,🏙️💡,tech-integrated urban areas,مدن ذكية
+Smart Cities,interconnected sensors,🕸️📡,linked detection devices,حساسات مترابطة
+Smart Cities,real-time data,⏱️📊,instant information,بيانات فورية
+Smart Cities,traffic monitoring,🚗📹,observing vehicle flow,مراقبة حركة المرور
+Smart Cities,energy-efficient infrastructure,💡🏗️,eco-friendly systems,بنية تحتية موفرة للطاقة
+Smart Cities,waste management,🗑️♻️,handling trash,إدارة النفايات
+Smart Cities,telemedicine,💻🩺,remote healthcare,طب عن بُعد
+Smart Cities,predictive policing,👮🔮,data-based crime prevention,شرطة تنبؤية
+Smart Cities,urban development,🏗️🌆,city growth and planning,تنمية حضرية
+Smart Cities,economic growth,📈💰,financial expansion,نمو اقتصادي
+Smart Cities,quality of life,😊🏠,standard of living,جودة الحياة
+Smart Cities,modern approach,🆕🔧,contemporary method,نهج حديث
+Smart Cities,advanced technology,✨💻,cutting-edge tech,تكنولوجيا متقدمة
+Smart Cities,improve quality of life,📈😊,enhance living,تحسين جودة الحياة
+Smart Cities,enhance sustainability,📈🌿,boost eco-friendliness,تعزيز الاستدامة
+Smart Cities,streamline essential services,⚡🛠️,make services efficient,تبسيط الخدمات الأساسية
+Smart Cities,traffic patterns,🚗🔄,traffic flow,أنماط حركة المرور
+Smart Cities,energy consumption,⚡📊,power usage,استهلاك الطاقة
+Smart Cities,air quality,🌬️📊,air purity,جودة الهواء
+Smart Cities,city administrators,🏙️👨‍💼,city officials,مسؤولو المدينة
+Smart Cities,make informed decisions,🤔✅,choose wisely,اتخاذ قرارات مستنيرة
+Smart Cities,optimize resources,📈📦,use resources well,تحسين الموارد
+Smart Cities,respond efficiently,⚡🔄,react quickly,الاستجابة بكفاءة
+Smart Cities,emerging challenges,🌱⚠️,new problems,تحديات ناشئة
+Smart Cities,extensive benefits,✨➕,many advantages,فوائد واسعة النطاق
+Smart Cities,transportation systems,🚗🚂,mobility networks,أنظمة النقل
+Smart Cities,real-time traffic monitoring,⏱️🚗📹,live traffic watch,مراقبة حركة المرور في الوقت الفعلي
+Smart Cities,optimized public transit routes,📈🚌,efficient bus/train paths,مسارات نقل عام محسنة
+Smart Cities,reducing congestion,📉🚗,less traffic,تقليل الازدحام
+Smart Cities,reducing commute times,📉🚌,shorter travel,تقليل أوقات التنقل
+Smart Cities,smart lighting,💡🕸️,intelligent lights,إضاءة ذكية
+Smart Cities,HVAC systems,🌡️🔄,heating and cooling,أنظمة التدفئة والتهوية وتكييف الهواء
+Smart Cities,lowers energy costs,📉💰,reduces power expenses,خفض تكاليف الطاقة
+Smart Cities,minimizing environmental impact,📉🌍,reducing harm,تقليل التأثير البيئي
+Smart Cities,advanced waste management,✨🗑️,modern trash handling,إدارة متقدمة للنفايات
+Smart Cities,efficient collection,⚡📦,effective gathering,جمع فعال
+Smart Cities,efficient recycling,⚡♻️,effective reprocessing,إعادة تدوير فعالة
+Smart Cities,cleaner environments,✨🌍,less polluted spaces,بيئات أنظف
+Smart Cities,healthier environments,😊🌍,wellness-focused spaces,بيئات أكثر صحة
+Smart Cities,technology transforms healthcare,💻🩺,tech changes medicine,التكنولوجيا تحول الرعاية الصحية
+Smart Cities,technology transforms education,💻📚,tech changes learning,التكنولوجيا تحول التعليم
+Smart Cities,more accessible services,🚪✅,easier to reach services,خدمات أكثر سهولة
+Smart Cities,more effective services,✅📈,better services,خدمات أكثر فعالية
+Smart Cities,telemedicine platforms,💻🩺,remote care systems,منصات الطب عن بُعد
+Smart Cities,digital learning tools,💻📚,online education resources,أدوات التعلم الرقمية
+Smart Cities,expand access,📈🚪,increase availability,توسيع الوصول
+Smart Cities,quality care,🏆🩺,excellent healthcare,رعاية عالية الجودة
+Smart Cities,quality education,🏆📚,excellent learning,تعليم عالي الجودة
+Smart Cities,safety and security,🛡️🔒,protection,السلامة والأمن
+Smart Cities,advanced surveillance systems,✨📹,high-tech monitoring,أنظمة مراقبة متقدمة
+Smart Cities,predictive policing,👮🔮,preventive law enforcement,شرطة تنبؤية
+Smart Cities,reduced crime rates,📉🚔,less crime,انخفاض معدلات الجريمة
+Smart Cities,faster emergency responses,⚡🚨,quick crisis reaction,استجابة أسرع للطوارئ
+Smart Cities,adoption of renewable energy,✅☀️,using clean power,اعتماد الطاقة المتجددة
+Smart Cities,improved environmental management,📈🌍,better nature stewardship,تحسين الإدارة البيئية
+Smart Cities,healthier cities,😊🏙️,wellness-focused cities,مدن أكثر صحة
+Smart Cities,more sustainable cities,🌿🏙️,eco-friendly cities,مدن أكثر استدامة
+Smart Cities,stimulate innovation,🚀💡,boost creativity,تحفيز الابتكار
+Smart Cities,stimulate economic growth,🚀💰,boost economy,تحفيز النمو الاقتصادي
+Smart Cities,attract tech startups,✨💻,draw new tech companies,جذب الشركات الناشئة التقنية
+Smart Cities,businesses focused on urban solutions,🏢🏙️,city-focused companies,شركات تركز على الحلول الحضرية
+Smart Cities,creating employment opportunities,📈💼,making jobs,خلق فرص عمل
+Smart Cities,fostering economic development,🌱💰,nurturing growth,تعزيز التنمية الاقتصادية
+Smart Cities,fusion of technology and sustainability,💚💻,tech and eco blend,دمج التكنولوجيا والاستدامة
+Smart Cities,blueprint,📐📋,plan / model,مخطط
+Smart Cities,more efficient living,⚡🏠,productive lifestyle,حياة أكثر كفاءة
+Smart Cities,connected living,🔗🏠,linked lifestyle,حياة متصلة
+Smart Cities,eco-friendly living,🌿🏠,green lifestyle,حياة صديقة للبيئة
+Smart Cities,demonstrate potential,📈✨,show possibility,إظهار الإمكانات
+Smart Cities,enhance lives,📈😊,improve existence,تعزيز حياة
+Smart Cities,practical vision,✅🔮,achievable outlook,رؤية عملية
+Smart Cities,transformative vision,🔄🔮,change-making outlook,رؤية تحويلية`;
+        
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => processCsvData(csvData));
+        unitSelect.addEventListener('change', (e) => filterAndDisplayCards(e.target.value));
+        card.addEventListener('click', async () => {
+            card.classList.toggle('flipped');
+            if (isAutoplaying) return; 
+            if (card.classList.contains('flipped')) {
+                const cardData = flashcards[currentCardIndex];
+                if (pronounceArabicCheck.checked && cardData.arabicMeaning) await pronounceAndDelay(cardData.arabicMeaning, 'ar-SA');
+                if (pronounceDescriptionCheck.checked && cardData.description) await pronounceAndDelay(cardData.description, 'en-US');
+            } else {
+                window.speechSynthesis.cancel();
+            }
+        });
+        prevBtn.addEventListener('click', showPreviousCard);
+        nextBtn.addEventListener('click', showNextCard);
+        shuffleBtn.addEventListener('click', shuffleCards);
+        autoplayBtn.addEventListener('click', toggleAutoplay);
+        pronounceBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pronounceWordCheck.checked && wordFront.textContent) pronounceText(wordFront.textContent, 'en-US');
+        });
+        memorizeModeBtn.addEventListener('click', () => switchMode('memorize'));
+        searchModeBtn.addEventListener('click', () => switchMode('search'));
+        quizModeBtn.addEventListener('click', () => switchMode('quiz'));
+        gamesModeBtn.addEventListener('click', () => switchMode('games'));
+        searchInput.addEventListener('input', performSearch);
+        level1Btn.addEventListener('click', () => { currentQuizLevel = 1; startQuiz(); });
+        level2Btn.addEventListener('click', () => { currentQuizLevel = 2; startQuiz(); });
+        restartQuizBtn.addEventListener('click', startQuiz);
+        startMatchingGameBtn.addEventListener('click', startMatchingGame);
+        restartMatchingGameBtn.addEventListener('click', startMatchingGame);
+        startHangmanGameBtn.addEventListener('click', startHangmanGame);
+        restartHangmanGameBtn.addEventListener('click', startHangmanGame);
+        startWordScrambleGameBtn.addEventListener('click', startWordScrambleGame);
+        restartWordScrambleGameBtn.addEventListener('click', startWordScrambleGame);
+        submitScrambleBtn.addEventListener('click', checkScrambleGuess);
+        skipScrambleBtn.addEventListener('click', () => {
+            scrambleGuessInput.disabled = true;
+            scrambleControls.querySelectorAll('button').forEach(btn => btn.disabled = true);
+            const details = createWordDetailHTML(scrambleWordToGuess);
+            showNotification(`The word was: ${scrambleWordToGuess.word}${details}`, false, 5000);
+            setTimeout(nextScrambleWord, 5000);
+        });
+        scrambleGuessInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') checkScrambleGuess();
+        });
+
+        // Spelling Bee Listeners
+        startSpellingBeeGameBtn.addEventListener('click', startSpellingBeeGame);
+        restartSpellingBeeGameBtn.addEventListener('click', startSpellingBeeGame);
+        hearWordAgainBtn.addEventListener('click', () => {
+            if(spellingBeeCardToGuess) pronounceText(spellingBeeCardToGuess.word, 'en-US');
+        });
+        submitSpellingBtn.addEventListener('click', checkSpellingGuess);
+        spellingGuessInput.addEventListener('keyup', e => {
+            if (e.key === 'Enter') checkSpellingGuess();
+        });
+        skipSpellingBtn.addEventListener('click', () => {
+            if(spellingBeeLives > 0) {
+                 spellingBeeLives--;
+                 updateSpellingBeeStats();
+                 const details = createWordDetailHTML(spellingBeeCardToGuess);
+                 showNotification(`The word was: ${spellingBeeCardToGuess.word}${details}`, true, 5000);
+                 if (spellingBeeLives > 0) {
+                     setTimeout(nextSpellingBeeWord, 5000);
+                 } else {
+                     endSpellingBeeGame(false);
+                 }
+            }
+        });
+
+
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                searchLanguage = btn.dataset.lang;
+                searchInput.placeholder = searchLanguage === 'en' ? 'Search words (use * for wildcard)...' : 'ابحث بالكلمات العربية (استخدم * للبحث)...';
+                searchInput.dir = searchLanguage === 'ar' ? 'rtl' : 'ltr';
+                searchInput.value = '';
+                performSearch(); 
+            });
+        });
+
+        speedControl.addEventListener('input', (e) => {
+            speechRate = parseFloat(e.target.value);
+            speedValue.textContent = `${speechRate.toFixed(1)}x`;
+        });
+
+        // --- Functions ---
+        
+        function processCsvData(csvString) {
+             try {
+                const rows = csvString.trim().split('\n');
+                const headers = rows[0].split(',').map(h => h.toLowerCase().trim());
+                
+                const unitIndex = headers.indexOf('unit');
+                const wordIndex = headers.indexOf('word');
+                const iconIndex = headers.indexOf('icon');
+                const descIndex = headers.indexOf('description');
+                const arabicIndex = headers.indexOf('arabic meaning');
+                
+                if (wordIndex === -1) throw new Error("Column 'Word' not found in data.");
+                if (unitIndex === -1) throw new Error("A 'Unit' column is required in data.");
+                if (arabicIndex === -1) throw new Error("Column 'Arabic Meaning' not found in data.");
+
+                allFlashcards = rows.slice(1).map(row => {
+                    const columns = row.split(',');
+                    return {
+                        unit: (columns[unitIndex] || '').trim(),
+                        word: (columns[wordIndex] || '').trim(), 
+                        icon: (columns[iconIndex] || '').trim(), 
+                        description: (columns[descIndex] || '').trim(), 
+                        arabicMeaning: (columns[arabicIndex] || '').trim()
+                    }
+                }).filter(card => card.unit && card.word && card.arabicMeaning);
+
+                if (allFlashcards.length < 8) {
+                    appContainer.classList.add('hidden'); 
+                    unitSelectorSection.classList.add('hidden');
+                    throw new Error("At least 8 valid English words with Arabic meanings and Unit names are needed.");
+                }
+
+                showNotification(`✅ Loaded ${allFlashcards.length} cards successfully!`);
+                
+                populateUnitSelector();
+                unitSelectorSection.classList.remove('hidden');
+                
+                filterAndDisplayCards('all'); 
+                
+                appContainer.classList.remove('hidden');
+                switchMode('memorize');
+
+             } catch (error) {
+                console.error('Error parsing data:', error);
+                showNotification(error.message, true, 5000);
+             }
+        }
+
+        function filterAndDisplayCards(unit) {
+            stopAutoplay();
+            if (unit === 'all') {
+                flashcards = [...allFlashcards];
+            } else {
+                flashcards = allFlashcards.filter(card => card.unit.toLowerCase() === unit.toLowerCase());
+            }
+
+            if (flashcards.length === 0) {
+                showNotification(`No cards found for ${unit}. Showing all cards instead.`, true);
+                flashcards = [...allFlashcards];
+                unitSelect.value = 'all';
+            }
+
+            quizLengthInput.max = flashcards.length;
+            quizLengthInput.value = Math.min(20, flashcards.length);
+
+            currentCardIndex = 0;
+            updateWordList();
+            displayCurrentCard();
+
+            const hasCards = flashcards.length > 0;
+            [prevBtn, nextBtn, shuffleBtn, autoplayBtn].forEach(btn => btn.disabled = !hasCards);
+
+            if (!appContainer.classList.contains('hidden')) {
+                switchMode('memorize');
+            }
+        }
+
+        function switchMode(mode) {
+            if (flashcards.length === 0 && mode !== 'search') { // Allow search even with 0 cards
+                showNotification("No cards available for this unit.", true);
+                return;
+            }
+            stopAutoplay();
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`${mode}ModeBtn`).classList.add('active');
+
+            const views = [
+                searchSection, levelSelectView, cardContainer, memorizeNav, wordList, 
+                quizView, memorizeView, controlsSection, gamesSection, 
+                matchingGameContainer, hangmanGameContainer, wordScrambleGameContainer, spellingBeeGameContainer
+            ];
+            views.forEach(view => view.classList.add('hidden'));
+
+            if (mode === 'memorize') {
+                [controlsSection, cardContainer, memorizeView, memorizeNav, wordList].forEach(v => v.classList.remove('hidden'));
+                displayCurrentCard();
+            } else if (mode === 'search') {
+                [searchSection, cardContainer, memorizeView].forEach(v => v.classList.remove('hidden'));
+                searchInput.placeholder = searchLanguage === 'en' ? 'Search words (use * for wildcard)...' : 'ابحث بالكلمات العربية (استخدم * للبحث)...';
+                searchInput.dir = searchLanguage === 'ar' ? 'rtl' : 'ltr';
+                showSearchPromptCard();
+            } else if (mode === 'quiz') {
+                levelSelectView.classList.remove('hidden');
+            } else if (mode === 'games') {
+                gamesSection.classList.remove('hidden');
+                gameMenuView.classList.remove('hidden');
+            }
+        }
+
+        function populateUnitSelector() {
+            const units = ['all', ...new Set(allFlashcards.map(card => card.unit.toLowerCase()))];
+            unitSelect.innerHTML = '';
+            units.forEach(unit => {
+                const option = document.createElement('option');
+                option.value = unit;
+                option.textContent = unit === 'all' ? 'All Units' : unit.charAt(0).toUpperCase() + unit.slice(1);
+                unitSelect.appendChild(option);
+            });
+        }
+
+        function pronounceText(text, lang) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = speechRate;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showNotification('Text-to-speech not supported.', true);
+            }
+        }
+
+        function pronounceAndDelay(text, lang) {
+            return new Promise(resolve => {
+                if (!text || !('speechSynthesis' in window)) {
+                    resolve();
+                    return;
+                }
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = speechRate;
+                utterance.onend = resolve;
+                utterance.onerror = resolve; 
+                window.speechSynthesis.speak(utterance);
+            });
+        }
+
+        function displayCurrentCard() {
+            if (flashcards.length === 0) {
+                // Handle no cards state gracefully
+                wordFront.textContent = 'No Cards';
+                cardIcon.textContent = '🤷‍♂️';
+                description.textContent = 'No cards available for the selected unit.';
+                arabicMeaning.textContent = 'لا توجد بطاقات';
+                progress.textContent = `0 / 0`;
+                 if(card.classList.contains('flipped')) card.classList.remove('flipped');
+                return;
+            };
+            const cardData = flashcards[currentCardIndex];
+            const wordLower = (cardData.word || '').toLowerCase();
+            
+            wordFront.textContent = cardData.word || 'N/A';
+            cardIcon.textContent = cardData.icon || '📝';
+            
+            if (colorMap[wordLower]) {
+                cardIcon.style.color = colorMap[wordLower];
+                cardIcon.style.textShadow = wordLower === 'white' ? '0 0 5px #000, 0 0 5px #000' : 'none';
+            } else {
+                cardIcon.style.color = '';
+                cardIcon.style.textShadow = 'none';
+            }
+
+            description.textContent = cardData.description || 'No description.';
+            arabicMeaning.textContent = cardData.arabicMeaning || '...'; 
+            progress.textContent = `${currentCardIndex + 1} / ${flashcards.length}`;
+            
+            const currentWord = cardData.word;
+            document.querySelectorAll('.word-item').forEach(item => {
+                item.classList.toggle('active', item.textContent === currentWord);
+            });
+
+            if(card.classList.contains('flipped')) card.classList.remove('flipped');
+        }
+
+        function showPreviousCard() {
+            stopAutoplay();
+            if (flashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex - 1 + flashcards.length) % flashcards.length;
+            displayCurrentCard();
+        }
+
+        function showNextCard() {
+            if (flashcards.length === 0) return;
+            currentCardIndex = (currentCardIndex + 1) % flashcards.length;
+            displayCurrentCard();
+        }
+
+        function shuffleCards() {
+            stopAutoplay();
+            if (flashcards.length < 2) {
+                showNotification("Not enough cards to shuffle.", true);
+                return;
+            }
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            currentCardIndex = 0;
+            updateWordList();
+            displayCurrentCard();
+            showNotification("🔀 Cards have been shuffled!");
+        }
+
+        function updateWordList() {
+            wordList.innerHTML = '';
+            if(flashcards.length === 0) return;
+
+            flashcards.forEach((cardData) => {
+                const item = document.createElement('div');
+                item.className = 'word-item';
+                item.textContent = cardData.word;
+                item.addEventListener('click', () => {
+                    stopAutoplay();
+                    const originalIndex = flashcards.findIndex(card => card.word === cardData.word);
+                    if (originalIndex !== -1) {
+                        currentCardIndex = originalIndex;
+                        displayCurrentCard();
+                    }
+                });
+                wordList.appendChild(item);
+            });
+            const currentItem = wordList.children[currentCardIndex];
+            if (currentItem) {
+                currentItem.classList.add('active');
+            }
+        }
+
+        function showSearchPromptCard() {
+            wordFront.textContent = 'Search a Word';
+            cardIcon.textContent = '🔍';
+            cardIcon.style.color = '';
+            cardIcon.style.textShadow = 'none';
+            description.textContent = 'Use the search box above to find a word.';
+            arabicMeaning.textContent = 'ابحث عن كلمة';
+            if(card.classList.contains('flipped')) card.classList.remove('flipped');
+        }
+
+        function performSearch() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                searchResults.innerHTML = '';
+                return;
+            }
+
+            const regex = new RegExp(query.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&').replace(/\*/g, '.*'), 'i');
+            const searchKey = searchLanguage === 'en' ? 'word' : 'arabicMeaning';
+            const results = flashcards.filter(card => regex.test(card[searchKey]));
+            displaySearchResults(results);
+        }
+
+        function displaySearchResults(results) {
+            searchResults.innerHTML = '';
+            if (results.length === 0) {
+                searchResults.innerHTML = '<div class="word-item" style="cursor:default; background:none;">No results found.</div>';
+                return;
+            }
+            const displayKey = searchLanguage === 'en' ? 'word' : 'arabicMeaning';
+            results.forEach(cardData => {
+                const item = document.createElement('div');
+                item.className = 'word-item';
+                item.textContent = cardData[displayKey]; 
+                 if (searchLanguage === 'ar') {
+                    item.style.direction = 'rtl';
+                }
+                item.addEventListener('click', () => {
+                    const originalIndex = flashcards.findIndex(card => card.word === cardData.word && card.arabicMeaning === cardData.arabicMeaning);
+                    if (originalIndex !== -1) {
+                        currentCardIndex = originalIndex;
+                        displayCurrentCard();
+                    }
+                });
+                searchResults.appendChild(item);
+            });
+        }
+
+        function startQuiz() {
+            levelSelectView.classList.add('hidden');
+            cardContainer.classList.remove('hidden');
+            quizView.classList.remove('hidden');
+            memorizeView.classList.add('hidden');
+            score = 0;
+            currentQuizIndex = 0;
+            let desiredLength = parseInt(quizLengthInput.value);
+            if (isNaN(desiredLength) || desiredLength < 4) { desiredLength = 4; }
+            if (desiredLength > flashcards.length) { desiredLength = flashcards.length; }
+             if (flashcards.length < 4) {
+                showNotification("You need at least 4 cards in this unit to start a quiz.", true);
+                switchMode('memorize'); // Go back to a safe mode
+                return;
+            }
+            const shuffled = [...flashcards].sort(() => 0.5 - Math.random());
+            quizQuestions = shuffled.slice(0, desiredLength);
+            displayQuizQuestion();
+        }
+
+        function displayQuizQuestion() {
+            if (currentQuizIndex >= quizQuestions.length) {
+                const percentage = score / quizQuestions.length * 100;
+                let stars = '', icon = '';
+                if (percentage >= 90) { stars = '⭐⭐⭐'; icon = '🏆'; } 
+                else if (percentage >= 70) { stars = '⭐⭐'; icon = '🥇'; } 
+                else if (percentage >= 50) { stars = '⭐'; icon = '👍'; } 
+                else { stars = 'Try Again!'; icon = '😔'; }
+                quizQuestionLevel1.classList.add('hidden');
+                quizQuestionText.classList.remove('hidden');
+                quizQuestionText.innerHTML = `<div style="text-align: center;"><div style="font-size: 4rem; margin-bottom: 15px;">${icon}</div><h2>Quiz Complete!</h2></div>`;
+                quizOptions.innerHTML = `<div style="grid-column: 1 / -1; text-align: center;"><p style="font-size: 1.5rem; text-align: center; margin-bottom: 20px;">Your final score is ${score} out of ${quizQuestions.length}.</p><div style="font-size: 2.5rem;">${stars}</div></div>`;
+                quizScore.innerHTML = `🏆 Final Score: ${score}/${quizQuestions.length}`;
+                quizProgress.textContent = "Finished!";
+                return;
+            }
+            quizQuestionText.innerHTML = '';
+            quizProgress.textContent = `Question: ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            quizScore.innerHTML = `🏆 Score: ${score} / ${quizQuestions.length}`;
+            const questionData = quizQuestions[currentQuizIndex];
+            quizQuestionText.classList.toggle('hidden', currentQuizLevel === 1);
+            quizQuestionLevel1.classList.toggle('hidden', currentQuizLevel === 2);
+            let correctAnswer, options = new Set();
+            if (currentQuizLevel === 1) {
+                const wordLower = (questionData.word || '').toLowerCase();
+                quizQuestionIcon.textContent = questionData.icon || '📝';
+                quizQuestionWord.textContent = questionData.word;
+                quizQuestionIcon.style.color = colorMap[wordLower] || '';
+                quizQuestionIcon.style.textShadow = wordLower === 'white' ? '0 0 5px #000' : 'none';
+                correctAnswer = questionData.arabicMeaning;
+                options.add(correctAnswer);
+                const distractors = allFlashcards.filter(f => f.arabicMeaning !== correctAnswer);
+                while (options.size < 4 && distractors.length > 0) {
+                     options.add(distractors.splice(Math.floor(Math.random() * distractors.length), 1)[0].arabicMeaning);
+                }
+            } else { // Level 2
+                quizQuestionText.textContent = questionData.description;
+                correctAnswer = questionData.word;
+                options.add(correctAnswer);
+                const distractors = allFlashcards.filter(f => f.word !== correctAnswer);
+                while (options.size < 4 && distractors.length > 0) {
+                     options.add(distractors.splice(Math.floor(Math.random() * distractors.length), 1)[0].word);
+                }
+            }
+            const shuffledOptions = Array.from(options).sort(() => 0.5 - Math.random());
+            quizOptions.innerHTML = '';
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.textContent = option;
+                if(currentQuizLevel === 1) button.style.direction = 'rtl';
+                button.addEventListener('click', () => checkAnswer(option, correctAnswer));
+                quizOptions.appendChild(button);
+            });
+        }
+        
+        function checkAnswer(selectedOption, correctAnswer) {
+            const buttons = quizOptions.querySelectorAll('.option-btn');
+            buttons.forEach(button => {
+                button.disabled = true;
+                if (button.textContent === correctAnswer) button.classList.add('correct');
+            });
+            if (selectedOption === correctAnswer) {
+                score++;
+                showNotification("Correct!", false, 1500);
+            } else {
+                buttons.forEach(button => {
+                  if (button.textContent === selectedOption) button.classList.add('incorrect');
+                });
+                showNotification("Incorrect!", true, 1500);
+            }
+            currentQuizIndex++;
+            setTimeout(displayQuizQuestion, 2000);
+        }
+
+        function showNotification(message, isError = false, duration = 3000) {
+            const icon = isError ? '❌' : '✅';
+            notification.innerHTML = `<span>${icon}</span> ${message}`;
+            notification.classList.toggle('error', isError);
+            notification.classList.add('show');
+            setTimeout(() => notification.classList.remove('show'), duration);
+        }
+
+        // --- Autoplay Functions ---
+        function toggleAutoplay() {
+            isAutoplaying ? stopAutoplay() : startAutoplay();
+        }
+
+        async function playCardSequence() {
+            if (!isAutoplaying) return;
+            const cardData = flashcards[currentCardIndex];
+            if (pronounceWordCheck.checked && cardData.word) await pronounceAndDelay(cardData.word, 'en-US');
+            if (!isAutoplaying) return;
+            card.classList.add('flipped');
+            await new Promise(r => setTimeout(r, 800));
+            if (!isAutoplaying) return;
+            if (pronounceArabicCheck.checked && cardData.arabicMeaning) await pronounceAndDelay(cardData.arabicMeaning, 'ar-SA');
+            if (!isAutoplaying) return;
+            if (pronounceDescriptionCheck.checked && cardData.description) await pronounceAndDelay(cardData.description, 'en-US');
+        }
+
+        async function autoplayLoop() {
+            if (!isAutoplaying) return;
+            await playCardSequence();
+            if (!isAutoplaying) return;
+            await new Promise(r => setTimeout(r, 1500));
+            if (!isAutoplaying) return;
+            showNextCard();
+            if (isAutoplaying) {
+               autoplayTimeout = setTimeout(autoplayLoop, 800);
+            }
+        }
+
+        function startAutoplay() {
+            if (!flashcards.length) return;
+            isAutoplaying = true;
+            autoplayBtn.innerHTML = '⏹️ Stop';
+            autoplayBtn.style.backgroundColor = 'var(--red-btn)';
+            [prevBtn, nextBtn, shuffleBtn].forEach(b => b.disabled = true);
+            wordList.style.pointerEvents = 'none';
+            autoplayLoop();
+        }
+
+        function stopAutoplay() {
+            if (!isAutoplaying) return;
+            isAutoplaying = false;
+            clearTimeout(autoplayTimeout);
+            autoplayTimeout = null;
+            window.speechSynthesis.cancel();
+            autoplayBtn.innerHTML = '▶️ Autoplay';
+            autoplayBtn.style.backgroundColor = 'var(--accent)';
+            [prevBtn, nextBtn, shuffleBtn].forEach(b => b.disabled = false);
+            wordList.style.pointerEvents = 'auto';
+        }
+
+        function createWordDetailHTML(card) {
+            if (!card) return '';
+            const descriptionText = card.description ? `<b>Description:</b> ${card.description}` : '';
+            return `<br><div style="margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.5); padding-top: 8px;">
+                        <span style="direction: rtl; display: block; text-align: right;"><b>المعنى:</b> ${card.arabicMeaning}</span>
+                        <small>${descriptionText}</small>
+                    </div>`;
+        }
+
+        // --- Game Functions ---
+        function startMatchingGame() {
+            [gameMenuView, hangmanGameContainer, wordScrambleGameContainer, spellingBeeGameContainer].forEach(v => v.classList.add('hidden'));
+            matchingGameContainer.classList.remove('hidden');
+            matchScore = 0;
+            updateMatchScore();
+
+            const GAME_SIZE = 8;
+            if (flashcards.length < GAME_SIZE) {
+                showNotification(`You need at least ${GAME_SIZE} cards in this unit to play.`, true);
+                switchMode('memorize');
+                return;
+            }
+
+            const gameCards = [...flashcards].sort(() => 0.5 - Math.random()).slice(0, GAME_SIZE);
+            pairsToMatch = gameCards.length;
+
+            const words = gameCards.map(c => ({ text: c.word, matchId: c.word }));
+            const meanings = gameCards.map(c => ({ text: c.arabicMeaning, matchId: c.word }));
+
+            renderMatchColumn(matchWordsColumn, words.sort(() => 0.5 - Math.random()), 'word');
+            renderMatchColumn(matchMeaningsColumn, meanings.sort(() => 0.5 - Math.random()), 'meaning');
+        }
+
+        function renderMatchColumn(columnEl, items, type) {
+            columnEl.innerHTML = '';
+            items.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'match-item';
+                itemEl.textContent = item.text;
+                itemEl.dataset.matchId = item.matchId;
+                itemEl.dataset.type = type;
+                if (type === 'meaning') itemEl.style.direction = 'rtl';
+                itemEl.addEventListener('click', handleMatchItemClick);
+                columnEl.appendChild(itemEl);
+            });
+        }
+
+        function handleMatchItemClick(e) {
+            const clickedItem = e.target;
+            if (clickedItem.classList.contains('correct')) return;
+            const type = clickedItem.dataset.type;
+
+            if (type === 'word') {
+                if (selectedWordEl) selectedWordEl.classList.remove('selected');
+                selectedWordEl = clickedItem;
+                selectedWordEl.classList.add('selected');
+            } else { // meaning
+                if (selectedMeaningEl) selectedMeaningEl.classList.remove('selected');
+                selectedMeaningEl = clickedItem;
+                selectedMeaningEl.classList.add('selected');
+            }
+
+            if (selectedWordEl && selectedMeaningEl) {
+                document.getElementById('matchBoard').style.pointerEvents = 'none';
+                if (selectedWordEl.dataset.matchId === selectedMeaningEl.dataset.matchId) {
+                    [selectedWordEl, selectedMeaningEl].forEach(el => el.classList.add('correct'));
+                    selectedWordEl = null;
+                    selectedMeaningEl = null;
+                    matchScore++;
+                    updateMatchScore();
+                    showNotification('Match found!', false, 1000);
+                    if (matchScore === pairsToMatch) {
+                        setTimeout(() => showNotification('🎉 Congratulations! You found all matches!', false, 5000), 1200);
+                    }
+                    document.getElementById('matchBoard').style.pointerEvents = 'auto';
+                } else {
+                    [selectedWordEl, selectedMeaningEl].forEach(el => el.classList.add('incorrect'));
+                    setTimeout(() => {
+                        [selectedWordEl, selectedMeaningEl].forEach(el => el.classList.remove('incorrect', 'selected'));
+                        selectedWordEl = null;
+                        selectedMeaningEl = null;
+                        document.getElementById('matchBoard').style.pointerEvents = 'auto';
+                    }, 800);
+                }
+            }
+        }
+        
+        function updateMatchScore() {
+            matchScoreEl.textContent = `Score: ${matchScore}`;
+        }
+
+        function startHangmanGame() {
+            [gameMenuView, matchingGameContainer, wordScrambleGameContainer, spellingBeeGameContainer].forEach(v => v.classList.add('hidden'));
+            hangmanGameContainer.classList.remove('hidden');
+
+            hangmanWrongGuesses = 0;
+            hangmanGuessedLetters = [];
+            
+            const validHangmanWords = flashcards.filter(c => !c.word.includes(' '));
+            if (validHangmanWords.length === 0) {
+                showNotification("No single-word cards available in this unit for Hangman.", true);
+                switchMode('games');
+                return;
+            }
+            hangmanCardToGuess = validHangmanWords[Math.floor(Math.random() * validHangmanWords.length)];
+            hangmanWordToGuess = hangmanCardToGuess.word.toUpperCase();
+            
+            updateHangmanLives();
+            drawHangmanWord();
+            createHangmanKeyboard();
+            document.querySelectorAll('#hangmanDrawing .hg-part').forEach((part, index) => {
+                if (index < 4) {
+                    part.classList.add('draw');
+                } else {
+                    part.classList.remove('draw');
+                }
+            });
+        }
+
+        function drawHangmanWord() {
+            hangmanWordEl.innerHTML = hangmanWordToGuess.split('').map(letter => `
+                <div class="letter-box">
+                    ${hangmanGuessedLetters.includes(letter) || !/[A-Z]/.test(letter) ? letter : ''}
+                </div>
+            `).join('');
+        }
+
+        function createHangmanKeyboard() {
+            hangmanKeyboard.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(key => 
+                `<button class="key">${key}</button>`
+            ).join('');
+            hangmanKeyboard.addEventListener('click', handleHangmanGuess);
+        }
+
+        function handleHangmanGuess(e) {
+            if (e.target.tagName !== 'BUTTON') return;
+            const letter = e.target.textContent;
+            e.target.disabled = true;
+
+            if (hangmanWordToGuess.includes(letter)) {
+                e.target.classList.add('correct');
+                hangmanGuessedLetters.push(letter);
+            } else {
+                e.target.classList.add('incorrect');
+                hangmanWrongGuesses++;
+                updateHangmanLives();
+                document.querySelectorAll('#hangmanDrawing .hg-part')[hangmanWrongGuesses + 3].classList.add('draw');
+            }
+            drawHangmanWord();
+            checkHangmanWinLoss();
+        }
+        
+        function updateHangmanLives() {
+            hangmanLivesEl.textContent = `Lives: ${HANGMAN_MAX_WRONG - hangmanWrongGuesses}`;
+        }
+
+        function checkHangmanWinLoss() {
+            const isWon = hangmanWordToGuess.split('').every(letter => hangmanGuessedLetters.includes(letter) || !/[A-Z]/.test(letter));
+            if (isWon) {
+                const details = createWordDetailHTML(hangmanCardToGuess);
+                showNotification(`🎉 You won! The word was ${hangmanWordToGuess}.${details}`, false, 6000);
+                hangmanKeyboard.removeEventListener('click', handleHangmanGuess);
+            } else if (hangmanWrongGuesses >= HANGMAN_MAX_WRONG) {
+                const details = createWordDetailHTML(hangmanCardToGuess);
+                showNotification(`😭 You lost. The word was: ${hangmanWordToGuess}.${details}`, true, 7000);
+                hangmanWordEl.innerHTML = hangmanWordToGuess.split('').map(letter => `<div class="letter-box">${letter}</div>`).join('');
+                hangmanKeyboard.removeEventListener('click', handleHangmanGuess);
+            }
+        }
+        
+        function startWordScrambleGame() {
+            [gameMenuView, matchingGameContainer, hangmanGameContainer, spellingBeeGameContainer].forEach(v => v.classList.add('hidden'));
+            wordScrambleGameContainer.classList.remove('hidden');
+            scrambleScore = 0;
+            updateScrambleScore();
+            nextScrambleWord();
+        }
+        
+        function nextScrambleWord() {
+             if (flashcards.length === 0) {
+                showNotification("No cards in this unit to play Word Scramble.", true);
+                switchMode('games');
+                return;
+            }
+            scrambleWordToGuess = flashcards[Math.floor(Math.random() * flashcards.length)];
+            let word = scrambleWordToGuess.word;
+            let scrambled = word.split('').sort(() => 0.5 - Math.random()).join('');
+            while (scrambled.toLowerCase() === word.toLowerCase() && word.length > 1) {
+                scrambled = word.split('').sort(() => 0.5 - Math.random()).join('');
+            }
+            scrambledWordEl.textContent = scrambled;
+            scrambleGuessInput.value = '';
+            scrambleGuessInput.disabled = false;
+            scrambleGuessInput.focus();
+            scrambleControls.querySelectorAll('button').forEach(btn => btn.disabled = false);
+        }
+
+        function checkScrambleGuess() {
+            const guess = scrambleGuessInput.value.trim();
+            if (!guess) return;
+
+            const isCorrect = guess.toLowerCase() === scrambleWordToGuess.word.toLowerCase();
+            
+            scrambleGuessInput.disabled = true;
+            scrambleControls.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                const details = createWordDetailHTML(scrambleWordToGuess);
+                showNotification(`✅ Correct! ${scrambleWordToGuess.word}${details}`, false, 4000);
+                scrambleScore++;
+                updateScrambleScore();
+                setTimeout(nextScrambleWord, 4000);
+            } else {
+                const details = createWordDetailHTML(scrambleWordToGuess);
+                showNotification(`❌ Incorrect. The word was: ${scrambleWordToGuess.word}${details}`, true, 5000);
+                scrambleGuessInput.style.animation = 'shake 0.5s';
+                setTimeout(() => {
+                    scrambleGuessInput.style.animation = '';
+                    nextScrambleWord();
+                }, 5000);
+            }
+        }
+
+        function updateScrambleScore() {
+            scrambleScoreEl.textContent = `Score: ${scrambleScore}`;
+        }
+        
+        function startSpellingBeeGame() {
+            [gameMenuView, matchingGameContainer, hangmanGameContainer, wordScrambleGameContainer].forEach(v => v.classList.add('hidden'));
+            spellingBeeGameContainer.classList.remove('hidden');
+            spellingBeeScore = 0;
+            spellingBeeLives = SPELLING_BEE_MAX_LIVES;
+            updateSpellingBeeStats();
+            nextSpellingBeeWord();
+        }
+
+        function nextSpellingBeeWord() {
+            if (flashcards.length === 0) {
+                showNotification("No cards in this unit to play Spelling Bee.", true);
+                switchMode('games');
+                return;
+            }
+            spellingBeeCardToGuess = flashcards[Math.floor(Math.random() * flashcards.length)];
+            spellingBeeHint.textContent = `Hint: ${spellingBeeCardToGuess.arabicMeaning}`;
+            spellingGuessInput.value = '';
+            spellingGuessInput.disabled = false;
+            spellingGuessInput.focus();
+            [submitSpellingBtn, skipSpellingBtn].forEach(b => b.disabled = false);
+
+            setTimeout(() => {
+                 pronounceText(spellingBeeCardToGuess.word, 'en-US');
+            }, 500);
+        }
+
+        function checkSpellingGuess() {
+            const guess = spellingGuessInput.value.trim().toLowerCase();
+            if (!guess) return;
+
+            const correctWord = spellingBeeCardToGuess.word.toLowerCase();
+            const isCorrect = guess === correctWord;
+            
+            [submitSpellingBtn, skipSpellingBtn, spellingGuessInput].forEach(el => el.disabled = true);
+
+            if (isCorrect) {
+                spellingBeeScore++;
+                updateSpellingBeeStats();
+                const details = createWordDetailHTML(spellingBeeCardToGuess);
+                showNotification(`✅ Correct!${details}`, false, 4000);
+                setTimeout(nextSpellingBeeWord, 4000);
+            } else {
+                spellingBeeLives--;
+                updateSpellingBeeStats();
+                const details = createWordDetailHTML(spellingBeeCardToGuess);
+                showNotification(`❌ Incorrect. The word was: ${spellingBeeCardToGuess.word}${details}`, true, 5000);
+                
+                spellingGuessInput.style.animation = 'shake 0.5s';
+                setTimeout(() => spellingGuessInput.style.animation = '', 500);
+
+                if (spellingBeeLives > 0) {
+                    setTimeout(nextSpellingBeeWord, 5000);
+                } else {
+                    endSpellingBeeGame(false);
+                }
+            }
+        }
+        
+        function updateSpellingBeeStats() {
+            spellingBeeScoreEl.textContent = `Score: ${spellingBeeScore}`;
+            spellingBeeLivesEl.textContent = `Lives: ${spellingBeeLives} ❤️`;
+        }
+
+        function endSpellingBeeGame(won) {
+            const message = won ? "🎉 Congratulations! You completed the spelling bee!" : "😭 Game Over! Better luck next time.";
+            showNotification(message, !won, 6000);
+            [submitSpellingBtn, skipSpellingBtn, spellingGuessInput].forEach(el => el.disabled = true);
+        }
+
+    </script>
+</body>
+</html>
+
